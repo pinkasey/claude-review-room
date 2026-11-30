@@ -73,6 +73,13 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .dot.on { background: var(--added-mark); }
 .sessname { color: var(--fg); font-weight: 500; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.small { padding: 2px 8px; font-size: 13px; }
+/* A new session that needs the user (a permission prompt) or failed to start: one line each, under the header row. */
+.hbar { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
+.hnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-radius: 6px; background: var(--hl); border-left: 3px solid var(--hl-mark); font-size: 13px; }
+.hnote.failed { border-left-color: var(--danger); }
+.hnote .hd { color: var(--muted); overflow-wrap: anywhere; }
+.hnote a { font-family: var(--sans); font-weight: 600; }
+.hnote button { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 0 4px; }
 .picker.narrow { width: min(560px, calc(100vw - 32px)); }
 .sess-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .sess-body p { margin: 0; }
@@ -159,6 +166,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <select id="prMenu" class="prmenu" aria-label="Pull request"><option value="">Loading…</option></select>
   <a id="prLink" href="#" target="_blank" rel="noopener" hidden></a>
   <span class="link-state"><span class="dot" id="linkDot"></span><span id="linkText">Checking Claude Code link…</span><span class="sessname" id="sessName" hidden></span><a id="sessLink" target="_blank" rel="noopener" hidden>Open</a><button class="btn small" type="button" id="sessChange" title="Which Claude Code session works on this pull request">Change</button></span>
+  <div class="hbar" id="handoverBar" role="status" hidden></div>
 </header>
 
 <main>
@@ -245,7 +253,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
+  const S = { handovers: {}, requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
   let db = null, sample = null, tts = null, dict = null, comments = null;
   let busy = null; // AbortController of the running answer
 
@@ -518,6 +526,26 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // with this page beside it. A link can't replace the claude.ai tab from inside the page's frame, so it opens a new tab.
   const pageId = (location.hostname.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.frame\.claudeusercontent\.com$/i) || [])[1] || null;
   const sessionUrl = (id) => "https://claude.ai/code/" + id + (pageId ? "?artifact=" + pageId.toLowerCase() : "");
+  // ---------- handovers: new sessions the default session started ----------
+  const handoverOf = (key) => { const h = S.handovers[key]; return h && okId(h.sessionId) ? h : null; };
+  const handoverUrl = (h) => (/^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+(\?artifact=[0-9a-f-]+)?$/.test(h.url || "") ? h.url : sessionUrl(h.sessionId));
+  const hiddenNow = new Set(); // works without browser storage too
+  function dismissed() { let saved = []; try { saved = JSON.parse(localStorage.getItem("rr-dismissed") || "[]"); } catch {} return saved.concat([...hiddenNow]); }
+  function renderHandovers() {
+    const bar = $("handoverBar"); bar.textContent = "";
+    const gone = dismissed();
+    for (const [key, h] of Object.entries(S.handovers)) {
+      if (!handoverOf(key) || !["needs_you", "failed"].includes(h.state) || gone.includes(h.sessionId + h.state)) continue;
+      const line = el("div", "hnote" + (h.state === "failed" ? " failed" : ""));
+      line.append(el("span", "", h.state === "needs_you" ? "The new session for " + prName(key) + " is waiting for you." : "The new session for " + prName(key) + " didn't connect."));
+      if (h.detail) line.append(el("span", "hd", String(h.detail).slice(0, 300)));
+      const a = el("a", "", h.state === "needs_you" ? "Open it" : "Open the session"); a.href = handoverUrl(h); a.target = "_blank"; a.rel = "noopener";
+      const x = el("button", "", "✕"); x.type = "button"; x.title = "Hide"; x.setAttribute("aria-label", "Hide this message");
+      x.onclick = () => { hiddenNow.add(h.sessionId + h.state); try { localStorage.setItem("rr-dismissed", JSON.stringify(dismissed().concat(h.sessionId + h.state).slice(-50))); } catch {} renderHandovers(); };
+      line.append(a, x); bar.append(line);
+    }
+    bar.hidden = !bar.childElementCount;
+  }
   const prName = (key) => { const p = S.prs[key]; return p ? p.repo + "#" + p.number : String(key || "").replace("~", "/").replace("@", "#"); };
   function renderSession() {
     const sess = prSession() || defSession(), st = S.linkState;
@@ -619,6 +647,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     closePicker();
     if (S.prs[key]) { switchTo(key); return; }
     // One request per PR: a second click while Claude Code works on the first would start a second session.
+    const ho = handoverOf(key);
+    if (ho && (ho.state === "starting" || ho.state === "needs_you") && Date.now() - Date.parse(ho.startedAt || 0) < 10 * 60000) { say("sys", "A session for " + pr.repo + "#" + pr.number + " is already starting" + (ho.state === "needs_you" ? " and is waiting for you: open it from the message above." : ".")); return; }
     const asked = S.requested[key];
     if (asked && Date.now() - asked < 5 * 60000) { say("sys", "Claude Code is already loading " + pr.repo + "#" + pr.number + " (asked " + ago(new Date(asked).toISOString()) + "). The page switches to it when the tour is ready."); return; }
     const sent = await toClaudeCode("[Review Room] Load pull request " + pr.repo + "#" + pr.number + " into the Review Room and write its tour." + ($("newSess").checked ? " Start a new Claude Code session for it and hand the pull request over to that session." : "") + forDefault(), true);
@@ -651,7 +681,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     b.append(el("span", "no", "#" + p.number), el("span", "tt", p.title || ""));
     const mt = el("span", "mt", [withRepo ? p.repo : "", p.author, ago(p.updatedAt), p.draft ? "draft" : ""].filter(Boolean).join(" · "));
     const k = keyOf(p.repo, p.number);
+    const h = handoverOf(k);
     if (S.prs[k]) mt.append(el("span", "loaded", " · loaded"));
+    else if (h && h.state === "needs_you") mt.append(el("span", "loaded", " · new session waiting for you"));
+    else if (h && h.state === "starting") mt.append(el("span", "loaded", " · new session starting…"));
     else if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) mt.append(el("span", "loaded", " · loading…"));
     b.append(mt); b.onclick = () => openPr(p);
     const li = el("li"); li.append(b); return li;
@@ -826,7 +859,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (!key && S.prsReady && !S.view) { const box = $("code"); box.textContent = ""; box.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No pull request loaded. Pick one from the menu above." })); }
     S.pr = key ? S.prs[key] : null;
     S.steps = (S.pr && S.pr.steps) || [];
-    renderMenu(); onData(); renderSession();
+    renderMenu(); onData(); renderSession(); renderHandovers();
     if (picker.open) renderPicker();
     // Nothing loaded yet: start on the picker, once per visit.
     if (!key && S.prsReady && !S.autoPicked) { S.autoPicked = true; openPicker(); }
@@ -869,6 +902,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       S.sessionId = s.exists ? s.data().sessionId : null; S.sessionTitle = s.exists ? s.data().title : null;
       renderSession();
     }, died("the session link"));
+    db.collection("handovers").onSnapshot((q) => {
+      S.handovers = {}; q.docs.forEach((d) => { S.handovers[d.id] = d.data(); });
+      renderHandovers(); if (picker.open) renderPicker();
+    }, died("new sessions' status"));
     db.collection("links").onSnapshot((q) => {
       const before = prSession();
       S.links = {}; q.docs.forEach((d) => { S.links[d.id] = d.data(); });
