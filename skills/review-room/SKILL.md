@@ -121,7 +121,7 @@ When the user asks to post their notes:
 
 Each pull request normally has its own session, so its questions and research don't mix with other PRs'. `links/<key>` names it, and the page shows it in its header.
 
-**Hand a PR over to a new session.** If you have the `create_session` tool:
+**Hand a PR over to a new session.** If you started a session for this PR in the last 10 minutes, don't start another: reply with its link. Otherwise, if you have the `create_session` tool:
 
 1. Call it with `source_url` `https://github.com/OWNER/REPO`, `title` `Review OWNER/REPO#N`, and `prompt`: `Connect this session to the Review Room for pull request OWNER/REPO#N. The page is <the page's url>.` Leave the model, environment and permission mode as they are.
 2. Reply in the comment's thread with the new session's link.

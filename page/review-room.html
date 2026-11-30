@@ -245,7 +245,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
+  const S = { requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
   let db = null, sample = null, tts = null, dict = null, comments = null;
   let busy = null; // AbortController of the running answer
 
@@ -613,8 +613,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const key = keyOf(pr.repo, pr.number);
     closePicker();
     if (S.prs[key]) { switchTo(key); return; }
+    // One request per PR: a second click while Claude Code works on the first would start a second session.
+    const asked = S.requested[key];
+    if (asked && Date.now() - asked < 5 * 60000) { say("sys", "Claude Code is already loading " + pr.repo + "#" + pr.number + " (asked " + ago(new Date(asked).toISOString()) + "). The page switches to it when the tour is ready."); return; }
     const sent = await toClaudeCode("[Review Room] Load pull request " + pr.repo + "#" + pr.number + " into the Review Room and write its tour." + ($("newSess").checked ? " Start a new Claude Code session for it and hand the pull request over to that session." : "") + forDefault(), true);
-    if (sent) { say("sys", "Asked Claude Code to load " + pr.repo + "#" + pr.number + ". The page switches to it when the tour is ready."); setStatus("Preparing " + pr.repo + "#" + pr.number); }
+    if (sent) { S.requested[key] = Date.now(); say("sys", "Asked Claude Code to load " + pr.repo + "#" + pr.number + ". The page switches to it when the tour is ready."); setStatus("Preparing " + pr.repo + "#" + pr.number); }
   }
   $("openForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -642,7 +645,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const b = el("button", "prrow"); b.type = "button"; b.title = p.repo + "#" + p.number;
     b.append(el("span", "no", "#" + p.number), el("span", "tt", p.title || ""));
     const mt = el("span", "mt", [withRepo ? p.repo : "", p.author, ago(p.updatedAt), p.draft ? "draft" : ""].filter(Boolean).join(" · "));
-    if (S.prs[keyOf(p.repo, p.number)]) mt.append(el("span", "loaded", " · loaded"));
+    const k = keyOf(p.repo, p.number);
+    if (S.prs[k]) mt.append(el("span", "loaded", " · loaded"));
+    else if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) mt.append(el("span", "loaded", " · loading…"));
     b.append(mt); b.onclick = () => openPr(p);
     const li = el("li"); li.append(b); return li;
   }
