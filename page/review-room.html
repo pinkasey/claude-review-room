@@ -514,6 +514,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   const target = (sess) => (sess ? " (For Claude session " + sess.sessionId + ".)" : "");
   const forSession = () => target(prSession() || defSession());
   const forDefault = () => target(defSession());
+  // The page is served from <artifact id>.frame.claudeusercontent.com. With that id, claude.ai opens the session
+  // with this page beside it. A link can't replace the claude.ai tab from inside the page's frame, so it opens a new tab.
+  const pageId = (location.hostname.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.frame\.claudeusercontent\.com$/i) || [])[1] || null;
+  const sessionUrl = (id) => "https://claude.ai/code/" + id + (pageId ? "?artifact=" + pageId.toLowerCase() : "");
   const prName = (key) => { const p = S.prs[key]; return p ? p.repo + "#" + p.number : String(key || "").replace("~", "/").replace("@", "#"); };
   function renderSession() {
     const sess = prSession() || defSession(), st = S.linkState;
@@ -527,7 +531,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (sess) {
       $("sessName").textContent = sess.title || sess.sessionId;
       $("sessName").title = (prSession() ? "Works on this pull request: " : "The page's default session: ") + sess.sessionId;
-      $("sessLink").href = "https://claude.ai/code/" + sess.sessionId; $("sessLink").title = "Open " + sess.sessionId;
+      $("sessLink").href = sessionUrl(sess.sessionId); $("sessLink").title = "Open " + sess.sessionId + (pageId ? " beside this page" : "");
     }
     if (sessDlg.open) renderSessDlg();
   }
