@@ -662,9 +662,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const waiting = (c && c.waiting) || [];
     $("waitSec").hidden = !waiting.length;
     $("waitList").textContent = ""; waiting.forEach((p) => $("waitList").append(prRow(p, true)));
-    const repos = (c && c.repos) || [];
     const pins = new Set(S.pins.map((r) => r.toLowerCase()));
-    if (!repos.some((r) => r.name === S.pickRepo)) S.pickRepo = (repos.find((r) => (r.prs || []).length) || repos[0] || {}).name || null;
+    const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+    // An unpinned repo that isn't one of the recent ones leaves the list now, not at the next refresh.
+    const repos = ((c && c.repos) || []).filter((r) => r.recent !== false || pins.has(r.name.toLowerCase()));
+    const sel = repos.find((r) => same(r.name, S.pickRepo));
+    if (sel) S.pickRepo = sel.name;
+    else S.pickRepo = (repos.find((r) => (r.prs || []).length) || repos[0] || {}).name || null;
     const ul = $("repoList"); ul.textContent = "";
     if (!repos.length) ul.append(none(c ? "No repositories yet. Pin one below." : "No lists yet. Press Refresh to have Claude Code fetch them."));
     for (const r of repos) {
@@ -698,8 +702,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   async function setPin(name, on) {
     const keep = S.pins.filter((r) => r.toLowerCase() !== name.toLowerCase());
     const pins = on ? keep.concat(name) : keep;
+    const before = S.pins; S.pins = pins; renderPicker(); // show it now; the snapshot confirms it
     try { await db.doc("config/pins").set({ repos: pins, updatedAt: new Date().toISOString() }); }
-    catch (e) { say("sys", "Couldn't save the pin (" + (e && e.code) + ")."); return false; }
+    catch (e) { S.pins = before; renderPicker(); say("sys", "Couldn't save the pin (" + (e && e.code) + ")."); return false; }
     return true;
   }
   $("pinForm").addEventListener("submit", async (e) => {

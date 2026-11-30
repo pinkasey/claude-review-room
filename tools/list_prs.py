@@ -37,11 +37,11 @@ def pr_row(p, repo):
 
 def repo_order(recent, pinned):
     """Pinned first, then recent; each repo once, compared without case."""
-    out, seen = [], set()
+    out, seen, rec = [], set(), {r.lower() for r in recent}
     for name, pin in [(r, True) for r in pinned] + [(r, False) for r in recent]:
         if name.lower() not in seen:
             seen.add(name.lower())
-            out.append({"name": name, "pinned": pin})
+            out.append({"name": name, "pinned": pin, "recent": name.lower() in rec})
     return out
 
 
@@ -104,6 +104,7 @@ def main(out, recent, pinned):
 
 if __name__ == "__main__":
     assert [r["name"] for r in repo_order(["a/x", "B/y"], ["b/Y", "c/z"])] == ["b/Y", "c/z", "a/x"]
+    assert [r["recent"] for r in repo_order(["a/x", "B/y"], ["b/Y", "c/z"])] == [True, False, True]
     assert parse_args(["o", "--recent", "a/b", "--pinned", "c/d"]) == ("o", ["a/b"], ["c/d"])
     assert parse_args(["o"]) == ("o", None, [])
     main(*parse_args(sys.argv[1:]))
