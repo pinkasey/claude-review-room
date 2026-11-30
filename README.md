@@ -13,7 +13,7 @@ Review pull requests by talking with Claude. The Review Room page walks you thro
 | The page's database | Carries pull requests, tours, conversations, notes and what you're looking at between them | claude.ai |
 
 - **Quick questions** ("why is this a string compare?") are answered on the page in a second or two. The page knows the PR's diff, the lines you can see, and your conversation so far. Tick **Think harder** for better answers that take longer.
-- **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. It researches the repository, then the page shows the code and speaks the answer.
+- **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. The page prepares the question and you send it with Enter, so nothing reaches your session without your press. Claude Code researches the repository, then the page shows the code and speaks the answer.
 - **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to ask Claude Code to load one.
 
 ## Installation
@@ -50,7 +50,8 @@ Say "next", "back" or "repeat" to move through the tour, and "note that…" to s
 - **One at a time:** you can't dictate while Claude is speaking. Press Space to pause or T to cut in.
 - **Deep questions need a running session.** A Claude Code session on the web stops after a while of inactivity; the page then shows that no session is linked. Ask any session with the plugin to open the Review Room again to relink it.
 - **Quick answers use your Claude usage**, and see only the PR's diff and what's on screen, not the rest of the repository.
-- **Large PRs:** the loader takes the first 100 changed files.
+- **Large PRs:** the loader takes the first 100 changed files, and leaves out the content of files over about 400 KB.
+- **Sharing:** the page holds the code of the PRs you load, your conversations and your notes. Anyone you share the page with can read them, so don't share it if the code is private.
 
 ## Layout
 
