@@ -14,7 +14,8 @@ Review pull requests by talking with Claude. The Review Room page walks you thro
 
 - **Quick questions** ("why is this a string compare?") are answered on the page in a second or two. The page knows the PR's diff, the lines you can see, and your conversation so far. Tick **Think harder** for better answers that take longer.
 - **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. The page prepares the question and you send it with Enter, so nothing reaches your session without your press. Claude Code researches the repository, then the page shows the code and speaks the answer.
-- **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to ask Claude Code to load one.
+- **Pick a PR, don't type it:** the page's picker lists the pull requests waiting for your review, and the open pull requests of your 5 most recently pushed repositories and the ones you pin (☆). Click one and Claude Code loads it. The lists come from your Claude Code session, so **Refresh** asks it for fresh ones. You can still paste a PR link.
+- **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
 
 ## Installation
 
@@ -29,7 +30,7 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 
 ## Use
 
-1. In a Claude Code session, ask: "Open PR 123 of owner/repo in the Review Room."
+1. In a Claude Code session, ask: "Open the Review Room." Pick a pull request on the page. Or name one: "Open PR 123 of owner/repo in the Review Room."
 2. Open the page's link in **Chrome or Edge on a computer**, and press **Start tour**.
 3. Talk:
 
@@ -57,4 +58,5 @@ Say "next", "back" or "repeat" to move through the tour, and "note that…" to s
 
 - `page/review-room.html`: the page.
 - `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
+- `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).
 - `skills/review-room/SKILL.md`: what Claude Code does: set up the page, load PRs and write tours, answer the page's questions, post the review.
