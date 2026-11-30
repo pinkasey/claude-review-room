@@ -2,6 +2,10 @@
 
 Review pull requests by talking with Claude. The Review Room page walks you through a pull request in a spoken guided tour, shows the code it's talking about, and answers your questions by voice while you look at the code. Questions that need the whole repository go to your Claude Code session, which answers back on the page. You keep review notes as you go, and Claude posts them to the pull request when you confirm.
 
+[![Review Room: watch the 1-minute demo](docs/review-room-demo.png)](docs/review-room-demo.mp4)
+
+_The demo has no sound for the reviewer's voice: what they said is marked with an orange box in the chat panel._
+
 > **Unofficial.** This is a community plugin for Claude Code, not an Anthropic product. You use it at your own responsibility; it is provided as is, without warranty of any kind. See [LICENSE](LICENSE).
 
 ## How it works
