@@ -121,10 +121,10 @@ When the user asks to post their notes:
 
 Each pull request normally has its own session, so its questions and research don't mix with other PRs'. `links/<key>` names it, and the page shows it in its header.
 
-**Hand a PR over to a new session.** If you started a session for this PR in the last 10 minutes, don't start another: reply with its link. Otherwise, if you have the `create_session` tool:
+**Hand a PR over to a new session.** If you started a session for this PR in the last 10 minutes, don't start another: reply with its side-by-side link (below). Otherwise, if you have the `create_session` tool:
 
 1. Call it with `source_url` `https://github.com/OWNER/REPO`, `title` `Review OWNER/REPO#N`, and `prompt`: `Connect this session to the Review Room for pull request OWNER/REPO#N. The page is <the page's url>.` Leave the model, environment and permission mode as they are.
-2. Reply in the comment's thread with the new session's link.
+2. Reply in the comment's thread with the new session's side-by-side link: `https://claude.ai/code/<new session id>?artifact=<page id>`. It opens the session with the Review Room beside it. `<page id>` is the page's long id, which `Artifact` `action: "read"` names in its first line (`[Artifact <page id> (version …)`); it is not the short id in the page's URL. If you can't find it, give `https://claude.ai/code/<new session id>`.
 
 Without `create_session` (for example in a local terminal), do the work in this session instead: load the PR if the message asked for it, and say in your reply that you couldn't start a new session.
 
