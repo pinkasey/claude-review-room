@@ -36,11 +36,50 @@ button { cursor: pointer; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block: 12px 10px; border-bottom: 1px solid var(--line); }
 .prmenu { font-size: 16px; font-weight: 600; min-width: 0; max-width: min(64ch, 100%); padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .openform { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.openform input { min-width: 0; width: 26ch; max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.openform input { min-width: 0; flex: 1 1 26ch; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+
+/* PR picker: repos on the left, the chosen repo's open PRs on the right, PRs waiting for your review above both. */
+.picker { width: min(960px, calc(100vw - 32px)); max-height: min(86vh, 860px); padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg); box-sizing: border-box; }
+.picker[open] { display: flex; flex-direction: column; }
+.picker::backdrop { background: rgb(0 0 0 / .35); }
+.pick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pick-head h2 { font-size: 16px; margin: 0; }
+.pick-age { font-size: 13px; color: var(--muted); margin-right: auto; }
+.picker h3 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.pick-body { overflow: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.pick-cols { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2.2fr); gap: 16px; min-height: 0; }
+.picker ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.repo { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
+.repo.on { background: var(--accent-soft); }
+.repo > .pick { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; }
+.repo .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.repo .ct { margin-left: auto; font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.repo.on .nm { font-weight: 600; }
+.star { border: 0; background: none; padding: 4px 6px; color: var(--muted); border-radius: 4px; line-height: 1; }
+.star[aria-pressed="true"] { color: var(--hl-mark); }
+.repo:hover, .prrow:hover { background: var(--you); }
+.repo.on:hover { background: var(--accent-soft); }
+.prrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 6px; }
+.prrow .no { font: 13px var(--mono); color: var(--muted); padding-top: 1px; }
+.prrow .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prrow .mt { grid-column: 2; font-size: 12px; color: var(--muted); }
+.prrow .loaded { color: var(--added-mark); }
+.pick-prs input[type="search"] { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.pick-none { color: var(--muted); font-size: 13px; padding: 6px 8px; }
+.pick-foot { border-top: 1px solid var(--line); padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
 header a { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 13px; }
 .link-state { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .dot.on { background: var(--added-mark); }
+.sessname { color: var(--fg); font-weight: 500; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.small { padding: 2px 8px; font-size: 13px; }
+.picker.narrow { width: min(560px, calc(100vw - 32px)); }
+.sess-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.sess-body p { margin: 0; }
+.hint { font-size: 13px; color: var(--muted); }
+.copyrow { display: flex; gap: 6px; align-items: stretch; }
+.copyrow textarea { flex: 1; resize: none; min-width: 0; font: 13px var(--mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.pick-foot .opt { color: var(--fg); }
 
 [hidden] { display: none !important; }
 main:has(> #filesPane[hidden]) { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); }
@@ -108,6 +147,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   body { overflow: auto; height: auto; }
   main { grid-template-columns: minmax(0, 1fr); }
   .prmenu { width: 100%; }
+  .pick-cols { grid-template-columns: minmax(0, 1fr); }
   .files { width: auto; max-height: 35vh; }
   .code { max-height: 55vh; }
   .talk { max-height: 45vh; }
@@ -118,12 +158,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <header>
   <select id="prMenu" class="prmenu" aria-label="Pull request"><option value="">Loading…</option></select>
   <a id="prLink" href="#" target="_blank" rel="noopener" hidden></a>
-  <form id="openForm" class="openform" hidden>
-    <input id="openInput" type="text" placeholder="PR link, owner/repo#123, or 123" aria-label="Pull request to open" autocomplete="off">
-    <button class="btn" type="submit">Open</button>
-    <button class="btn" type="button" id="openCancel">Cancel</button>
-  </form>
-  <span class="link-state" title="Whether deep questions can reach your Claude Code session"><span class="dot" id="linkDot"></span><span id="linkText">Checking Claude Code link…</span><a id="sessLink" target="_blank" rel="noopener" hidden>Open session</a></span>
+  <span class="link-state"><span class="dot" id="linkDot"></span><span id="linkText">Checking Claude Code link…</span><span class="sessname" id="sessName" hidden></span><a id="sessLink" target="_blank" rel="noopener" hidden>Open</a><button class="btn small" type="button" id="sessChange" title="Which Claude Code session works on this pull request">Change</button></span>
 </header>
 
 <main>
@@ -147,6 +182,52 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   </section>
 </main>
 
+<dialog id="picker" class="picker" aria-labelledby="pickTitle">
+  <div class="pick-head">
+    <h2 id="pickTitle">Open a pull request</h2>
+    <span class="pick-age" id="pickAge"></span>
+    <button class="btn" type="button" id="pickRefresh" title="Ask Claude Code to fetch the lists again">Refresh</button>
+    <button class="iconbtn" type="button" id="pickClose" title="Close (Esc)" aria-label="Close">✕</button>
+  </div>
+  <div class="pick-body">
+    <section id="waitSec" hidden><h3>Waiting for your review</h3><ul id="waitList"></ul></section>
+    <div class="pick-cols">
+      <section><h3>Repositories</h3><ul id="repoList"></ul></section>
+      <section class="pick-prs"><h3 id="prsTitle">Open pull requests</h3>
+        <input id="prFilter" type="search" placeholder="Filter by title, number or author" aria-label="Filter pull requests" autocomplete="off">
+        <ul id="prList"></ul></section>
+    </div>
+  </div>
+  <div class="pick-foot">
+    <form id="pinForm" class="openform">
+      <input id="pinInput" type="text" placeholder="Pin another repository: owner/repo" aria-label="Repository to pin" autocomplete="off">
+      <button class="btn" type="submit">Pin</button>
+    </form>
+    <label class="opt"><input type="checkbox" id="newSess"> Start a new Claude Code session for each pull request I open</label>
+    <form id="openForm" class="openform">
+      <input id="openInput" type="text" placeholder="Or paste a PR link, owner/repo#123, or 123" aria-label="Pull request to open" autocomplete="off">
+      <button class="btn" type="submit">Open</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="sessDlg" class="picker narrow" aria-labelledby="sessTitle">
+  <div class="pick-head">
+    <h2 id="sessTitle">Claude Code session</h2><span class="pick-age"></span>
+    <button class="iconbtn" type="button" id="sessClose" title="Close (Esc)" aria-label="Close">✕</button>
+  </div>
+  <div class="sess-body">
+    <p id="sessNow"></p>
+    <h3>Start a new session for this pull request</h3>
+    <p class="hint" id="sessNewHint"></p>
+    <div><button class="btn deep" type="button" id="sessNew">Start a new session</button></div>
+    <h3>Or connect a session you already have</h3>
+    <p class="hint">Paste this into that session's chat. It needs the Review Room plugin.</p>
+    <div class="copyrow"><textarea id="sessCmd" rows="2" readonly aria-label="Command to paste"></textarea><button class="btn" type="button" id="sessCopy">Copy</button></div>
+    <div id="sessDefWrap" hidden><button class="btn" type="button" id="sessDefault"></button></div>
+  </div>
+</dialog>
+
 <div class="bar">
   <button class="mic" id="mic" type="button" title="Talk (Space). While Claude speaks, T cuts in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micLabel">Talk</span></button>
   <span class="status" id="status">Ready</span>
@@ -164,7 +245,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
+  const S = { requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
   let db = null, sample = null, tts = null, dict = null, comments = null;
   let busy = null; // AbortController of the running answer
 
@@ -426,12 +507,72 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     } else if (loud) say("sys", "Copy this into your Claude Code chat: " + text);
     return false;
   }
-  const forSession = () => (S.sessionId ? " (For Claude session " + S.sessionId + ".)" : "");
+  // Each PR has its own session (links/<key>); the page's default session (config/session) loads PRs and lists.
+  const okId = (id) => /^session_[A-Za-z0-9]+$/.test(id || "");
+  const defSession = () => (okId(S.sessionId) ? { sessionId: S.sessionId, title: S.sessionTitle || "" } : null);
+  const prSession = (key = S.key) => { const l = key && S.links[key]; return l && okId(l.sessionId) ? l : null; };
+  const target = (sess) => (sess ? " (For Claude session " + sess.sessionId + ".)" : "");
+  const forSession = () => target(prSession() || defSession());
+  const forDefault = () => target(defSession());
+  // The page is served from <artifact id>.frame.claudeusercontent.com. With that id, claude.ai opens the session
+  // with this page beside it. A link can't replace the claude.ai tab from inside the page's frame, so it opens a new tab.
+  const pageId = (location.hostname.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.frame\.claudeusercontent\.com$/i) || [])[1] || null;
+  const sessionUrl = (id) => "https://claude.ai/code/" + id + (pageId ? "?artifact=" + pageId.toLowerCase() : "");
+  const prName = (key) => { const p = S.prs[key]; return p ? p.repo + "#" + p.number : String(key || "").replace("~", "/").replace("@", "#"); };
+  function renderSession() {
+    const sess = prSession() || defSession(), st = S.linkState;
+    $("linkDot").classList.toggle("on", st === "available");
+    $("linkText").textContent = !comments ? "Claude Code link unavailable here"
+      : st === "available" ? (sess ? "Session:" : "Claude Code linked")
+      : st === "no_session" ? (sess ? "Not running:" : "No Claude Code session is watching")
+      : st === "writers_only" ? "Only the owner can ask Claude Code"
+      : st === "off" ? "Claude Code link unavailable here" : st ? "Claude Code link unavailable" : "Checking Claude Code link…";
+    $("sessName").hidden = !sess; $("sessLink").hidden = !sess; $("sessChange").hidden = !S.key;
+    if (sess) {
+      $("sessName").textContent = sess.title || sess.sessionId;
+      $("sessName").title = (prSession() ? "Works on this pull request: " : "The page's default session: ") + sess.sessionId;
+      $("sessLink").href = sessionUrl(sess.sessionId); $("sessLink").title = "Open " + sess.sessionId + (pageId ? " beside this page" : "");
+    }
+    if (sessDlg.open) renderSessDlg();
+  }
+  const sessDlg = $("sessDlg");
+  function renderSessDlg() {
+    const cur = prSession(), def = defSession(), name = prName(S.key);
+    $("sessTitle").textContent = "Claude Code session for " + name;
+    $("sessNow").textContent = cur ? "Connected: " + (cur.title || cur.sessionId) + (cur.updatedAt ? " (since " + ago(cur.updatedAt) + ")" : "") + "."
+      : "No session is connected to this pull request yet" + (def ? ", so its questions go to the default session, " + (def.title || def.sessionId) + "." : ".");
+    $("sessNewHint").textContent = def ? "The default session, " + (def.title || def.sessionId) + ", starts it and hands this pull request over. The page then shows the new session here." : "No default session is linked. Open the Review Room from a Claude Code session first.";
+    $("sessNew").disabled = !def;
+    $("sessCmd").value = "Connect this session to the Review Room for pull request " + name + ".";
+    const showDef = def && (!cur || cur.sessionId !== def.sessionId);
+    $("sessDefWrap").hidden = !showDef;
+    if (showDef) $("sessDefault").textContent = "Use the default session, " + (def.title || def.sessionId) + ", for this pull request";
+  }
+  $("sessChange").onclick = () => { if (!S.key) return; renderSessDlg(); sessDlg.showModal(); };
+  $("sessClose").onclick = () => sessDlg.close();
+  sessDlg.addEventListener("click", (e) => { if (e.target === sessDlg) sessDlg.close(); });
+  $("sessCopy").onclick = async () => {
+    $("sessCmd").select();
+    try { await navigator.clipboard.writeText($("sessCmd").value); $("sessCopy").textContent = "Copied"; }
+    catch { $("sessCopy").textContent = "Press Ctrl+C"; }
+    setTimeout(() => { $("sessCopy").textContent = "Copy"; }, 2000);
+  };
+  $("sessNew").onclick = async () => {
+    const name = prName(S.key);
+    const sent = await toClaudeCode("[Review Room] Start a new Claude Code session for pull request " + name + " and hand the pull request over to it." + forDefault(), true);
+    if (sent) { sessDlg.close(); say("sys", "Asked the default session to start a new session for " + name + "."); setStatus("Starting a session for " + name); }
+  };
+  $("sessDefault").onclick = async () => {
+    const def = defSession(); if (!def || !db || !S.key) return;
+    try { await db.doc("links/" + S.key).set({ ...def, updatedAt: new Date().toISOString() }); sessDlg.close(); }
+    catch (e) { say("sys", "Couldn't change the session (" + (e && e.code) + ")."); }
+  };
   async function askDeep(question, fromGesture) {
     const v = S.seen || S.view;
     const where = S.view ? " Looking at " + S.view.path + ":" + v.start + "-" + v.end + "." : "";
     const pr = S.pr ? " PR " + S.pr.repo + "#" + S.pr.number + "." : "";
-    const text = "[Review Room] " + question + pr + where + forSession();
+    // A question the quick model prepared may already carry the prefix; send it once.
+    const text = "[Review Room] " + String(question).replace(/^(\s*\[Review Room\]\s*)+/i, "") + pr + where + forSession();
     S.pendingDeep = question;
     if (await toClaudeCode(text, fromGesture)) {
       S.pendingDeep = null; $("deep").hidden = true;
@@ -453,14 +594,16 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     sel.append(new Option("+ Open another PR…", OPEN));
     sel.value = S.key || "";
   }
+  function switchTo(key) {
+    if (!key || key === S.key) return;
+    hush(); S.wantKey = key; applyCurrent();
+    if (db) db.doc("state/current").set({ key, updatedAt: new Date().toISOString() }).catch(() => {});
+  }
   $("prMenu").onchange = () => {
     const v = $("prMenu").value;
-    if (v === OPEN) { $("prMenu").value = S.key || ""; $("openForm").hidden = false; $("openInput").focus(); return; }
-    if (!v || v === S.key) return;
-    hush(); S.wantKey = v; applyCurrent();
-    if (db) db.doc("state/current").set({ key: v, updatedAt: new Date().toISOString() }).catch(() => {});
+    if (v === OPEN) { $("prMenu").value = S.key || ""; openPicker(); return; }
+    switchTo(v);
   };
-  $("openCancel").onclick = () => { $("openForm").hidden = true; };
   // Accepts a GitHub PR link, owner/repo#123, or a bare number (in the current PR's repo).
   function parsePr(s) {
     s = s.trim();
@@ -469,15 +612,110 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     m = s.match(/^#?(\d+)$/);
     return m && S.pr ? { repo: S.pr.repo, number: Number(m[1]) } : null;
   }
-  $("openForm").addEventListener("submit", async (e) => {
+  const keyOf = (repo, number) => String(repo).toLowerCase().replace("/", "~") + "@" + number;
+  // Shows a loaded PR, or asks Claude Code to load it and write its tour.
+  async function openPr(pr) {
+    const key = keyOf(pr.repo, pr.number);
+    closePicker();
+    if (S.prs[key]) { switchTo(key); return; }
+    // One request per PR: a second click while Claude Code works on the first would start a second session.
+    const asked = S.requested[key];
+    if (asked && Date.now() - asked < 5 * 60000) { say("sys", "Claude Code is already loading " + pr.repo + "#" + pr.number + " (asked " + ago(new Date(asked).toISOString()) + "). The page switches to it when the tour is ready."); return; }
+    const sent = await toClaudeCode("[Review Room] Load pull request " + pr.repo + "#" + pr.number + " into the Review Room and write its tour." + ($("newSess").checked ? " Start a new Claude Code session for it and hand the pull request over to that session." : "") + forDefault(), true);
+    if (sent) { S.requested[key] = Date.now(); say("sys", "Asked Claude Code to load " + pr.repo + "#" + pr.number + ". The page switches to it when the tour is ready."); setStatus("Preparing " + pr.repo + "#" + pr.number); }
+  }
+  $("openForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const pr = parsePr($("openInput").value);
     if (!pr) { say("sys", "Couldn't read that. Use a PR link, owner/repo#123, or a number."); return; }
-    const key = pr.repo.replace("/", "~") + "@" + pr.number;
-    $("openForm").hidden = true; $("openInput").value = "";
-    if (S.prs[key]) { $("prMenu").value = key; $("prMenu").onchange(); return; }
-    const sent = await toClaudeCode("[Review Room] Load pull request " + pr.repo + "#" + pr.number + " into the Review Room and write its tour." + forSession(), true);
-    if (sent) { say("sys", "Asked Claude Code to load " + pr.repo + "#" + pr.number + ". The page switches to it when the tour is ready."); setStatus("Preparing " + pr.repo + "#" + pr.number); }
+    $("openInput").value = ""; openPr(pr);
+  });
+
+  // ---------- PR picker ----------
+  // Claude Code writes the lists into catalog/lists (the page can't ask GitHub itself); pins live in config/pins.
+  const picker = $("picker");
+  function openPicker() { if (!picker.open) { renderPicker(); picker.showModal(); } }
+  function closePicker() { if (picker.open) picker.close(); }
+  $("pickClose").onclick = closePicker;
+  picker.addEventListener("click", (e) => { if (e.target === picker) closePicker(); }); // backdrop click
+  function ago(iso) {
+    const t = Date.parse(iso); if (!t) return "";
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+    const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+    const d = Math.round(h / 24); return d < 60 ? d + " d ago" : new Date(t).toLocaleDateString();
+  }
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function prRow(p, withRepo) {
+    const b = el("button", "prrow"); b.type = "button"; b.title = p.repo + "#" + p.number;
+    b.append(el("span", "no", "#" + p.number), el("span", "tt", p.title || ""));
+    const mt = el("span", "mt", [withRepo ? p.repo : "", p.author, ago(p.updatedAt), p.draft ? "draft" : ""].filter(Boolean).join(" · "));
+    const k = keyOf(p.repo, p.number);
+    if (S.prs[k]) mt.append(el("span", "loaded", " · loaded"));
+    else if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) mt.append(el("span", "loaded", " · loading…"));
+    b.append(mt); b.onclick = () => openPr(p);
+    const li = el("li"); li.append(b); return li;
+  }
+  const none = (text) => { const li = el("li", "pick-none", text); return li; };
+  function renderPicker() {
+    const c = S.catalog;
+    $("pickAge").textContent = S.refreshing ? "Asking Claude Code for fresh lists…" : c ? "Lists from " + ago(c.updatedAt) : "";
+    const waiting = (c && c.waiting) || [];
+    $("waitSec").hidden = !waiting.length;
+    $("waitList").textContent = ""; waiting.forEach((p) => $("waitList").append(prRow(p, true)));
+    const pins = new Set(S.pins.map((r) => r.toLowerCase()));
+    const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+    // An unpinned repo that isn't one of the recent ones leaves the list now, not at the next refresh.
+    const repos = ((c && c.repos) || []).filter((r) => r.recent !== false || pins.has(r.name.toLowerCase()));
+    const sel = repos.find((r) => same(r.name, S.pickRepo));
+    if (sel) S.pickRepo = sel.name;
+    else S.pickRepo = (repos.find((r) => (r.prs || []).length) || repos[0] || {}).name || null;
+    const ul = $("repoList"); ul.textContent = "";
+    if (!repos.length) ul.append(none(c ? "No repositories yet. Pin one below." : "No lists yet. Press Refresh to have Claude Code fetch them."));
+    for (const r of repos) {
+      const li = el("li", "repo" + (r.name === S.pickRepo ? " on" : ""));
+      const b = el("button", "pick"); b.type = "button"; b.title = r.error ? r.name + ": " + r.error : r.name;
+      b.append(el("span", "nm", r.name), el("span", "ct", r.error ? "!" : String((r.prs || []).length)));
+      b.onclick = () => { S.pickRepo = r.name; try { localStorage.setItem("rr-repo", r.name); } catch {} renderPicker(); };
+      const pinned = pins.has(r.name.toLowerCase());
+      const star = el("button", "star", pinned ? "★" : "☆"); star.type = "button";
+      star.setAttribute("aria-pressed", String(pinned)); star.title = pinned ? "Unpin" : "Pin, so it stays in this list";
+      star.setAttribute("aria-label", (pinned ? "Unpin " : "Pin ") + r.name);
+      star.onclick = () => setPin(r.name, !pinned);
+      li.append(b, star); ul.append(li);
+    }
+    const repo = repos.find((r) => r.name === S.pickRepo);
+    $("prsTitle").textContent = repo ? "Open pull requests in " + repo.name : "Open pull requests";
+    const q = $("prFilter").value.trim().toLowerCase().replace(/^#/, "");
+    const list = $("prList"); list.textContent = "";
+    if (!repo) return;
+    if (repo.error) { list.append(none("Claude Code couldn't list this repository's pull requests: " + repo.error)); return; }
+    const prs = (repo.prs || []).filter((p) => !q || String(p.number).startsWith(q) || (p.title || "").toLowerCase().includes(q) || (p.author || "").toLowerCase().includes(q));
+    if (!prs.length) list.append(none(q ? "No pull request matches." : "No open pull requests."));
+    prs.forEach((p) => list.append(prRow(p, false)));
+  }
+  $("prFilter").addEventListener("input", renderPicker);
+  async function refreshLists(why) {
+    const sent = await toClaudeCode("[Review Room] Refresh the pull request lists" + (why ? " (" + why + ")" : "") + "." + forDefault(), true);
+    if (sent) { S.refreshing = true; renderPicker(); }
+  }
+  $("pickRefresh").onclick = () => refreshLists();
+  async function setPin(name, on) {
+    const keep = S.pins.filter((r) => r.toLowerCase() !== name.toLowerCase());
+    const pins = on ? keep.concat(name) : keep;
+    const before = S.pins; S.pins = pins; renderPicker(); // show it now; the snapshot confirms it
+    try { await db.doc("config/pins").set({ repos: pins, updatedAt: new Date().toISOString() }); }
+    catch (e) { S.pins = before; renderPicker(); say("sys", "Couldn't save the pin (" + (e && e.code) + ")."); return false; }
+    return true;
+  }
+  $("pinForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const m = $("pinInput").value.trim().match(/^(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/);
+    if (!m) { say("sys", "Use owner/repo or a GitHub repository link."); return; }
+    $("pinInput").value = "";
+    if (!db || !(await setPin(m[1], true))) return;
+    S.pickRepo = m[1];
+    refreshLists("pinned " + m[1]);
   });
 
   // ---------- notes ----------
@@ -553,7 +791,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   $("pause").onclick = togglePause;
   $("say").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) { const t = e.target.value; e.target.value = ""; ask(t); } });
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, select, textarea")) return;
+    if (picker.open || sessDlg.open || e.target.closest("input, select, textarea")) return;
     if (e.code === "Space") { e.preventDefault(); if (reading() && !(dict && dict.active())) togglePause(); else talk(); }
     else if (e.key === "t" || e.key === "T") talk();
     else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) setFilesShown($("filesPane").hidden);
@@ -561,6 +799,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     else if (e.key === "ArrowLeft") goStop(S.step - 1);
     else if (e.key === "Enter" && S.pendingDeep && !e.target.closest("button")) $("deep").click();
   });
+  try { S.pickRepo = localStorage.getItem("rr-repo"); $("newSess").checked = localStorage.getItem("rr-newsess") !== "0"; } catch { $("newSess").checked = true; }
+  $("newSess").onchange = () => { try { localStorage.setItem("rr-newsess", $("newSess").checked ? "1" : "0"); } catch {} };
   try { $("lang").value = localStorage.getItem("rr-lang") || ""; $("think").checked = localStorage.getItem("rr-think") === "1"; } catch {}
   $("lang").onchange = () => { try { localStorage.setItem("rr-lang", $("lang").value); } catch {} };
   $("think").onchange = () => { try { localStorage.setItem("rr-think", $("think").checked ? "1" : "0"); } catch {} };
@@ -577,15 +817,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (unsubFiles) unsubFiles();
       unsubFiles = null;
       const box = $("code"); box.textContent = "";
-      const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading the pull request…" : "No pull request loaded. Use the menu above to open one."; box.append(msg);
+      const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading the pull request…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
       $("path").textContent = "No code on screen"; $("stopNum").textContent = ""; $("play").textContent = "Start tour"; $("prLink").hidden = true;
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData(); },
         (e) => say("sys", "Couldn't load the pull request's files (" + (e && e.code) + "). Reload the page."));
     }
+    if (!key && S.prsReady && !S.view) { const box = $("code"); box.textContent = ""; box.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No pull request loaded. Pick one from the menu above." })); }
     S.pr = key ? S.prs[key] : null;
     S.steps = (S.pr && S.pr.steps) || [];
-    renderMenu(); onData();
+    renderMenu(); onData(); renderSession();
+    if (picker.open) renderPicker();
+    // Nothing loaded yet: start on the picker, once per visit.
+    if (!key && S.prsReady && !S.autoPicked) { S.autoPicked = true; openPicker(); }
   }
   function onData() {
     followConvo();
@@ -609,25 +853,35 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (comments) {
       const checkLink = async () => {
         const st = await comments.canSendToClaude().catch(() => "off");
-        $("linkDot").classList.toggle("on", st === "available");
-        $("linkText").textContent = { available: "Claude Code linked", no_session: "No Claude Code session is watching", writers_only: "Only the owner can ask Claude Code", off: "Claude Code link unavailable here" }[st] || "Claude Code link unavailable";
+        S.linkState = st; renderSession();
       };
       checkLink();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) checkLink(); });
-    } else $("linkText").textContent = "Claude Code link unavailable here";
+    } else renderSession();
     if (!db) { say("sys", "This view can't load data. Open the page from your claude.ai link while signed in."); return; }
     const t = setTimeout(() => say("sys", "Still waiting for data…"), 10000);
     const died = (what) => (e) => say("sys", "Stopped receiving " + what + " (" + (e && e.code) + "). Reload the page.");
     // Each loaded PR is prs/<owner~repo@number> (meta + tour steps) with its files in prs/<key>/files.
-    db.collection("prs").onSnapshot((q) => { clearTimeout(t); S.prs = {}; q.docs.forEach((d) => { S.prs[d.id] = d.data(); }); applyCurrent(); },
+    db.collection("prs").onSnapshot((q) => { clearTimeout(t); S.prsReady = true; S.prs = {}; q.docs.forEach((d) => { S.prs[d.id] = d.data(); }); applyCurrent(); },
       (e) => say("sys", "Couldn't load the list of pull requests (" + (e && e.code) + "). Reload the page."));
     db.doc("state/current").onSnapshot((s) => { const k = s.exists ? s.data().key : null; if (k !== S.wantKey) { S.wantKey = k; applyCurrent(); } }, died("pull request switches"));
     db.doc("config/session").onSnapshot((s) => {
-      S.sessionId = s.exists ? s.data().sessionId : null;
-      const ok = /^session_[A-Za-z0-9]+$/.test(S.sessionId || "");
-      $("sessLink").hidden = !ok;
-      if (ok) { $("sessLink").href = "https://claude.ai/code/" + S.sessionId; $("sessLink").title = S.sessionId; }
+      S.sessionId = s.exists ? s.data().sessionId : null; S.sessionTitle = s.exists ? s.data().title : null;
+      renderSession();
     }, died("the session link"));
+    db.collection("links").onSnapshot((q) => {
+      const before = prSession();
+      S.links = {}; q.docs.forEach((d) => { S.links[d.id] = d.data(); });
+      const now = prSession();
+      if (now && before && now.sessionId !== before.sessionId) say("sys", "Now connected to " + (now.title || now.sessionId) + " for this pull request.");
+      renderSession();
+    }, died("the sessions of pull requests"));
+    db.doc("catalog/lists").onSnapshot((s) => {
+      const c = s.exists ? s.data() : null;
+      if (c && (!S.catalog || c.updatedAt !== S.catalog.updatedAt)) S.refreshing = false;
+      S.catalog = c; if (picker.open) renderPicker();
+    }, died("the pull request lists"));
+    db.doc("config/pins").onSnapshot((s) => { S.pins = (s.exists && s.data().repos) || []; if (picker.open) renderPicker(); }, died("pinned repositories"));
     db.collection("notes").orderBy("createdAt").onSnapshot((q) => { S.notes = q.docs.map((d) => d.data()); renderNotes(); }, died("review notes"));
     // Claude Code drives the page by writing focus/current: show the code and say the words.
     db.doc("focus/current").onSnapshot((s) => {
