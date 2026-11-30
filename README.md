@@ -1,2 +1,59 @@
 # claude-review-room
-Review Pull-Requests while talking to Claude-Code
+
+Review pull requests by talking with Claude. The Review Room page walks you through a pull request in a spoken guided tour, shows the code it's talking about, and answers your questions by voice while you look at the code. Questions that need the whole repository go to your Claude Code session, which answers back on the page. You keep review notes as you go, and Claude posts them to the pull request when you confirm.
+
+> **Unofficial.** This is a community plugin for Claude Code, not an Anthropic product. You use it at your own responsibility; it is provided as is, without warranty of any kind. See [LICENSE](LICENSE).
+
+## How it works
+
+| Part | Does | Runs on |
+| --- | --- | --- |
+| The Review Room page | Shows the files and code, speaks, listens, answers quick questions | a private claude.ai page (an Artifact), with your Claude account |
+| Your Claude Code session | Loads pull requests, writes the tour, answers deep questions, posts the review | Claude Code, with this plugin |
+| The page's database | Carries pull requests, tours, conversations, notes and what you're looking at between them | claude.ai |
+
+- **Quick questions** ("why is this a string compare?") are answered on the page in a second or two. The page knows the PR's diff, the lines you can see, and your conversation so far. Tick **Think harder** for better answers that take longer.
+- **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. It researches the repository, then the page shows the code and speaks the answer.
+- **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to ask Claude Code to load one.
+
+## Installation
+
+In a Claude Code terminal session:
+
+```text
+/plugin marketplace add pinkasey/claude-review-room
+/plugin install review-room@claude-review-room
+```
+
+On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkasey/claude-review-room`, add the **review-room** plugin, and start a new Claude Code session on the web.
+
+## Use
+
+1. In a Claude Code session, ask: "Open PR 123 of owner/repo in the Review Room."
+2. Open the page's link in **Chrome or Edge on a computer**, and press **Start tour**.
+3. Talk:
+
+| Key | Does |
+| --- | --- |
+| Space | Talk. While Claude speaks: pause and resume |
+| T | Cut in and talk while Claude speaks |
+| ← → | Previous and next tour stop |
+| F | Show or hide the file list |
+| Esc | Stop speaking |
+| Enter | Send a pending question to Claude Code |
+
+Say "next", "back" or "repeat" to move through the tour, and "note that…" to save a review note. When you're done, ask Claude Code: "Post my Review Room notes."
+
+## Limits
+
+- **Voice:** speaking and listening work in Chrome and Edge on a computer. The Claude mobile apps, Safari and Firefox can't use them; there you can type and read. Android Chrome is untested.
+- **One at a time:** you can't dictate while Claude is speaking. Press Space to pause or T to cut in.
+- **Deep questions need a running session.** A Claude Code session on the web stops after a while of inactivity; the page then shows that no session is linked. Ask any session with the plugin to open the Review Room again to relink it.
+- **Quick answers use your Claude usage**, and see only the PR's diff and what's on screen, not the rest of the repository.
+- **Large PRs:** the loader takes the first 100 changed files.
+
+## Layout
+
+- `page/review-room.html`: the page.
+- `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
+- `skills/review-room/SKILL.md`: what Claude Code does: set up the page, load PRs and write tours, answer the page's questions, post the review.

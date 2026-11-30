@@ -1,0 +1,14 @@
+{
+  "name": "claude-review-room",
+  "description": "Review Room: review pull requests by talking with Claude.",
+  "owner": {
+    "name": "pinkasey"
+  },
+  "plugins": [
+    {
+      "name": "review-room",
+      "source": "./",
+      "description": "Review pull requests by voice: a guided tour of the code, spoken questions and answers, and review notes posted when you confirm."
+    }
+  ]
+}
