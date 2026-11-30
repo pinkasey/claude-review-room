@@ -63,15 +63,15 @@ If the user didn't name a pull request, stop here. The page opens on the picker,
 The page can't reach GitHub, so you give it the lists: the user's 5 most recently pushed repositories, the repositories they pinned, each with its open pull requests, and the pull requests that ask for their review.
 
 1. Get `config/pins`. It may not exist; then nothing is pinned.
-2. Pick the recent repositories. In a cloud session, call `list_repos` and take the first 5 by `pushed_at`, then attach each one and each pinned one with `add_repo` (`access: "read"`). Locally, `list_prs.py` asks GitHub itself, so skip this step.
+2. Pick the recent repositories. In a cloud session, call `list_repos` and take the first 5 by `pushed_at`, then attach each one and each pinned one with `add_repo` (`access: "read"`). For a public repository, that answers `read_available` and attaches nothing, which leaves its GitHub API closed; attach it again with `access: "push"`. Locally, `list_prs.py` asks GitHub itself, so skip this step.
 3. `python3 -I <root>/tools/list_prs.py <scratch>/catalog [--recent OWNER/REPO ...] [--pinned OWNER/REPO ...]`, passing `--recent` only in a cloud session. Tell the user every `NOTE` and `WARN` line it prints. A repository it can't read stays in the list with its `error`, and the page shows that error.
 4. `set` `catalog/lists` with `file_path` `<scratch>/catalog/catalog.json`, passing `if_version` if it exists.
 
-In a cloud session, the "waiting for your review" search reaches only the repositories the session can read, so it can miss some.
+In a cloud session, the "waiting for your review" search reaches only the repositories attached to the session, so it can miss some.
 
 ## 3. Load a pull request and write its tour
 
-1. In a cloud session, attach the repository with `add_repo` first.
+1. In a cloud session, attach the repository with `add_repo` first. If it answers `read_available` (a public repository), attach it again with `access: "push"`: `load_pr.py` needs its GitHub API.
 2. `python3 -I <root>/tools/load_pr.py OWNER/REPO NUMBER <scratch>/load`. It prints the key and the files. Tell the user every `NOTE` and `WARN` line it prints.
 3. Read the change: the patches, and the surrounding code where it matters. Then write the tour: 6 to 12 stops in reading order, each `{path, start, end, say}`.
    - `say` is spoken aloud. Write 2 to 5 short sentences: what this code does and what a reviewer should watch for. Use no markdown or code, and name identifiers plainly.
