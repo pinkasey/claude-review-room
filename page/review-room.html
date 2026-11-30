@@ -571,7 +571,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const v = S.seen || S.view;
     const where = S.view ? " Looking at " + S.view.path + ":" + v.start + "-" + v.end + "." : "";
     const pr = S.pr ? " PR " + S.pr.repo + "#" + S.pr.number + "." : "";
-    const text = "[Review Room] " + question + pr + where + forSession();
+    // A question the quick model prepared may already carry the prefix; send it once.
+    const text = "[Review Room] " + String(question).replace(/^(\s*\[Review Room\]\s*)+/i, "") + pr + where + forSession();
     S.pendingDeep = question;
     if (await toClaudeCode(text, fromGesture)) {
       S.pendingDeep = null; $("deep").hidden = true;
