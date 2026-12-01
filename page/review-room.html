@@ -3,12 +3,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha512-D9gUyxqja7hBtkWpPWGt9wfbfaMGVt9gnyCvYa+jojwwPHLCzUm5i8rpk7vD7wNee9bA35eYIjobYPaQuKS1MQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" integrity="sha512-xeUh+KxNyTufZOje++oQHstlMQ8/rpyzPuM+gjMFYK3z5ILJGE7l2NvYL+XfliKURMpBIKKp1XoPN/qswlSMFA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha512-jB0TkTBeQC9ZSkBqDhdmfTv1qdfbWpGE72yJ/01Srq6hEzZIz2xkz1e57p9ai7IeHMwEG7HpzG6NdptChif5Pg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 /* Layout: a one-screen review desk. Code on the left, the conversation on the right, a talk bar along the bottom. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
   --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a;
-  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b;
+  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, "Courier New", monospace;
@@ -16,13 +18,13 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
 
@@ -119,6 +121,45 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .ln.hl { background: var(--hl); } .ln.hl .mk { background: var(--hl-mark); }
 /* Inside the yellow highlight, lines the PR changed keep a green bar, a + and a green line number, so "what Claude points at" and "what changed" both show. */
 .ln.hl.add .mk { background: var(--added-mark); } .ln.hl.add .no { color: var(--added-mark); font-weight: 600; } .ln.hl.add .no::before { content: "+"; margin-right: 2px; }
+/* Markdown preview: one block per heading, paragraph, list item, table, code block or quote, with its source lines in a gutter.
+   The gutter's bar says what the PR did to the block: green new, orange changed. A red rule marks where text was removed. */
+.mdmode { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: none; }
+.mdmode button { border: 0; background: var(--panel); padding: 1px 10px; font-size: 13px; color: var(--muted); }
+.mdmode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.code.md { font: 15px/1.6 var(--sans); padding: 8px 0 24px; }
+.mdu { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; padding: 3px 16px 3px 0; }
+.mdu .gl { font: 11px/2.2 var(--mono); color: var(--muted); text-align: right; padding-right: 8px; user-select: none; font-variant-numeric: tabular-nums; border-right: 3px solid transparent; }
+.mdu.new { background: var(--added); } .mdu.new .gl { border-right-color: var(--added-mark); color: var(--added-mark); }
+.mdu.mod { background: var(--mod); } .mdu.mod .gl { border-right-color: var(--mod-mark); color: var(--mod-mark); }
+.mdu.hl { background: var(--hl); box-shadow: inset 0 0 0 1px var(--hl-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; } .mdu.hl:not(.new):not(.mod) .gl { border-right-color: var(--hl-mark); }
+.mdu .bd { min-width: 0; max-width: 78ch; overflow-wrap: anywhere; }
+.mdu .bd > :first-child { margin-top: 0; } .mdu .bd > :last-child { margin-bottom: 0; }
+.mdu.t-heading { margin-top: 10px; }
+.mdu .bd h1, .mdu .bd h2, .mdu .bd h3, .mdu .bd h4, .mdu .bd h5, .mdu .bd h6 { line-height: 1.3; margin: 0; }
+.mdu .bd h1 { font-size: 26px; } .mdu .bd h2 { font-size: 21px; } .mdu .bd h3 { font-size: 18px; } .mdu .bd h4, .mdu .bd h5, .mdu .bd h6 { font-size: 16px; }
+.mdu .bd p { margin: 0; }
+.mdu .bd code { font: 13px var(--mono); background: var(--you); border-radius: 4px; padding: 1px 4px; }
+.mdu .bd pre { background: var(--you); border-radius: 6px; padding: 8px 12px; overflow-x: auto; margin: 0; }
+.mdu .bd pre code { background: none; padding: 0; }
+.mdu .bd blockquote { margin: 0; padding: 0 12px; border-left: 3px solid var(--line); color: var(--muted); }
+.mdu .bd .tbl { overflow-x: auto; }
+.mdu .bd table { border-collapse: collapse; font-size: 14px; }
+.mdu .bd th, .mdu .bd td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+.mdu .bd a { color: var(--accent); }
+/* Tables and code blocks: the bar marks the block, the row or line colours show exactly what changed. */
+.mdu.t-table, .mdu.t-code { background: none; } .mdu.t-table.hl, .mdu.t-code.hl { background: var(--hl); }
+.mdu .r-new { background: var(--added); box-shadow: inset 3px 0 var(--added-mark); } .mdu .r-mod { background: var(--mod); box-shadow: inset 3px 0 var(--mod-mark); }
+.mdu .bd .cl { display: block; }
+.mdu .li { display: flex; gap: 8px; } .mdu .li .mk2 { flex: none; min-width: 1.3em; color: var(--muted); font-variant-numeric: tabular-nums; } .mdu .li .lb { min-width: 0; }
+.md-img { display: inline-block; border: 1px dashed var(--line); border-radius: 4px; padding: 0 6px; color: var(--muted); font-size: 13px; }
+.md-hidden { color: var(--muted); font-style: italic; font-size: .9em; border: 1px dashed var(--line); border-radius: 4px; padding: 0 .3em; }
+.md-hidden::before { content: "<!-- "; font-style: normal; } .md-hidden::after { content: " -->"; font-style: normal; }
+.md-box { border: 1px dashed var(--line); border-radius: 6px; padding: 4px 10px; color: var(--muted); font-size: 14px; }
+.md-box b { display: block; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.md-box pre { background: none !important; padding: 0 !important; white-space: pre-wrap; }
+.md-cut { margin: 2px 16px 2px 4.2em; border-top: 2px solid var(--danger); position: relative; }
+.md-cut span { position: absolute; right: 0; top: -9px; background: var(--panel); color: var(--danger); font-size: 11px; padding: 0 4px; }
+.md-banner { margin: 0 16px 8px; padding: 6px 10px; border-radius: 6px; background: var(--added); color: var(--added-mark); font-size: 13px; font-weight: 600; }
 .empty { margin: auto; max-width: 42ch; text-align: center; color: var(--muted); padding: 24px; }
 .hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-key); }
 .hljs-string, .hljs-regexp, .hljs-template-string { color: var(--tk-str); }
@@ -178,7 +219,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
   <section class="pane" aria-label="Code">
-    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><span class="stopnum" id="stopNum"></span></div>
+    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><span class="stopnum" id="stopNum"></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span></div>
     <div class="code" id="code"><div class="empty">Loading…</div></div>
   </section>
   <section class="pane" aria-label="Conversation">
@@ -255,7 +296,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { handovers: {}, requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null };
+  const S = { handovers: {}, requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null, mdCode: false };
   let db = null, sample = null, tts = null, dict = null, comments = null;
   let busy = null; // AbortController of the running answer
 
@@ -314,8 +355,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     S.view = { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
     S.viewLines = lines; S.viewFirst = first; S.viewAdded = added; S.seen = null;
     $("path").textContent = S.view.path + ":" + S.view.start + "–" + S.view.end;
+    const canPreview = !!f && isMd(f.path) && f.status !== "removed";
+    $("mdMode").hidden = !canPreview;
+    $("mdPreview").setAttribute("aria-pressed", String(!S.mdCode)); $("mdCode").setAttribute("aria-pressed", String(S.mdCode));
+    const box = $("code"); box.textContent = ""; box.classList.toggle("md", canPreview && !S.mdCode);
+    if (canPreview && !S.mdCode) { renderMd(f); trackSeen(); savePosition(); markActive(); return true; }
     const lang = LANG[(S.view.path.split(".").pop() || "").toLowerCase()];
-    const box = $("code"); box.textContent = "";
     const frag = document.createDocumentFragment(); let target = null;
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
@@ -338,6 +383,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   let seenTimer = null;
   function trackSeen() {
     const box = $("code"), row = box.querySelector(".ln");
+    if (S.view && box.classList.contains("md")) {
+      const r = box.getBoundingClientRect();
+      const vis = [...box.querySelectorAll(".mdu")].filter((u) => { const b = u.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; });
+      if (vis.length) S.seen = { start: Number(vis[0].dataset.line), end: Number(vis[vis.length - 1].dataset.end) };
+      clearTimeout(seenTimer); seenTimer = setTimeout(savePosition, 1000);
+      return;
+    }
     if (!S.view || !row) return;
     const h = row.offsetHeight || 20, top = row.offsetTop;
     const a = S.viewFirst + Math.max(0, Math.floor((box.scrollTop - top) / h));
@@ -347,6 +399,144 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   let seenFrame = 0;
   $("code").addEventListener("scroll", () => { cancelAnimationFrame(seenFrame); seenFrame = requestAnimationFrame(trackSeen); }, { passive: true });
+
+  // ---------- Markdown preview ----------
+  // Splitting into blocks follows claude-read-along (pinkasey/claude-read-along, MIT): each heading, paragraph and
+  // list item (nested items too) is its own block; tables, code blocks and quotes are one block each.
+  const isMd = (p) => /\.(md|markdown|mdx)$/i.test(p || "");
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // The PR's Markdown is untrusted: no scripts (DOMPurify's defaults), and nothing that draws controls or restyles the page.
+  const PURIFY = { FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "option", "label", "fieldset", "dialog", "iframe", "object", "embed", "svg", "math"],
+    FORBID_ATTR: ["style", "id", "class", "name", "tabindex", "accesskey", "autofocus"] };
+  const clean = (html) => (window.DOMPurify ? DOMPurify.sanitize(html, PURIFY) : esc(html));
+  // <!-- comments --> stay visible (GitHub hides them): swapped out around the sanitizer, then shown as escaped text.
+  function mdHtml(tokens) {
+    const found = [];
+    const raw = window.marked.parser(tokens).replace(/<!--([\s\S]*?)-->/g, (m, t) => { found.push(t.trim()); return "\uE000" + (found.length - 1) + "\uE001"; });
+    return clean(raw).replace(/\uE000(\d+)\uE001/g, (m, i) => (found[i] == null ? "" : '<span class="md-hidden">' + esc(found[i]) + "</span>"));
+  }
+  const lineAt = (src, idx) => { let n = 1; for (let i = 0; i < idx && i < src.length; i++) if (src.charCodeAt(i) === 10) n++; return n; };
+  const locate = (src, raw, from) => { const i = src.indexOf(raw, from); if (i >= 0) return i; const f1 = (raw.split("\n").find((l) => l.trim()) || "").trim(); const j = f1 ? src.indexOf(f1, from) : -1; return j >= 0 ? j : from; };
+  const FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+  // Blocks: {line, end, type, html}; html is sanitized.
+  function mdBlocks(md) {
+    const out = [];
+    const fm = md.match(FRONT_MATTER);
+    if (fm) {
+      const n = (fm[0].replace(/\r?\n$/, "").match(/\n/g) || []).length + 1;
+      out.push({ line: 1, end: n, type: "box", html: '<div class="md-box"><b>Front matter</b><pre>' + esc(fm[1]) + "</pre></div>" });
+      md = "\n".repeat(n - 1) + md.slice(fm[0].replace(/\r?\n$/, "").length); // keeps line numbers
+    }
+    let tokens;
+    try { tokens = window.marked.lexer(md); } catch { return [{ line: 1, end: lineAt(md, md.length), type: "box", html: "<pre>" + esc(md) + "</pre>" }]; }
+    const addList = (list, depth, from) => {
+      let cur = from;
+      list.items.forEach((item, idx) => {
+        const at = locate(md, item.raw, cur); cur = at + 1;
+        const own = item.tokens.filter((t) => t.type !== "list");
+        const ownRaw = own.map((t) => t.raw).join("").trim();
+        const mark = item.task ? (item.checked ? "☑" : "☐") : list.ordered ? ((list.start === "" ? 1 : Number(list.start) || 1) + idx) + "." : "•";
+        const l0 = lineAt(md, at);
+        out.push({ line: l0, end: l0 + (ownRaw.match(/\n/g) || []).length, type: "item",
+          html: '<div class="li" style="padding-left:' + depth * 1.5 + 'em"><span class="mk2">' + esc(mark) + '</span><div class="lb">' + mdHtml(own) + "</div></div>" });
+        item.tokens.filter((t) => t.type === "list").forEach((sub) => addList(sub, depth + 1, at));
+      });
+    };
+    let pos = 0;
+    for (const tok of tokens) {
+      const start = pos; pos += tok.raw.length;
+      if (tok.type === "space" || tok.type === "def") continue;
+      const line = lineAt(md, start + (tok.raw.length - tok.raw.replace(/^\n+/, "").length));
+      if (tok.type === "list") { addList(tok, 0, start); continue; }
+      const end = line + (tok.raw.trim().match(/\n/g) || []).length;
+      if (tok.type === "html" && /^(?:\s*<!--[\s\S]*?-->)+\s*$/.test(tok.raw)) {
+        const texts = [...tok.raw.matchAll(/<!--([\s\S]*?)-->/g)].map((m) => esc(m[1].trim()));
+        out.push({ line, end, type: "box", html: '<div class="md-box"><b>Comment</b>' + texts.join("<br>") + "</div>" }); continue;
+      }
+      const html = mdHtml([tok]);
+      out.push({ line, end, type: tok.type, fenced: tok.type === "code" && /^\s*(```|~~~)/.test(tok.raw), html: tok.type === "table" ? '<div class="tbl">' + html + "</div>" : html });
+    }
+    return out;
+  }
+  // From the patch: each new-file line the PR added is "new", or "mod" when it rewrites a removed line of the same
+  // hunk (most of their words match); cuts are the new-file lines that unmatched removed text came right after.
+  const words = (t) => new Set(t.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || []);
+  function alike(a, b) {
+    const A = words(a), B = words(b);
+    if (!A.size || !B.size) return a.trim() === b.trim();
+    let k = 0; A.forEach((w) => { if (B.has(w)) k++; });
+    return k / (A.size + B.size - k) >= 0.4;
+  }
+  function diffMarks(f) {
+    const kind = new Map(), cuts = [];
+    if (!f.patch) { (f.added || []).forEach((n) => kind.set(n, "new")); return { kind, cuts }; }
+    let n = 0, at = 0, rem = [], adds = [];
+    const flush = () => {
+      const used = new Set();
+      for (const [ln, t] of adds) {
+        const j = rem.findIndex((r, i) => !used.has(i) && alike(r, t));
+        if (j >= 0) used.add(j);
+        kind.set(ln, j >= 0 ? "mod" : "new");
+      }
+      if (rem.some((r, i) => !used.has(i) && r.trim())) cuts.push(at);
+      rem = []; adds = [];
+    };
+    for (const l of String(f.patch).split("\n")) {
+      const h = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+      if (h) { flush(); n = Number(h[1]) - 1; }
+      else if (l[0] === "-") { if (adds.length) flush(); if (!rem.length) at = n; rem.push(l.slice(1)); }
+      else if (l[0] === "+") { if (!rem.length && !adds.length) at = n; adds.push([++n, l.slice(1)]); }
+      else if (l[0] !== "\\") { flush(); n++; }
+    }
+    flush();
+    return { kind, cuts };
+  }
+  function renderMd(f) {
+    const box = $("code");
+    const src = String(f.content || "");
+    if (!window.marked) { box.textContent = "The Markdown preview couldn't load. Switch to Code."; return; }
+    const blocks = mdBlocks(src), whole = f.status === "added";
+    const srcLines = src.split("\n");
+    const { kind, cuts } = diffMarks(f);
+    const cutAt = new Map(); // block index -> show a removal marker before it (blocks.length: after the last)
+    for (const c of cuts) {
+      const inside = blocks.find((b) => b.line <= c && c < b.end);
+      if (inside) { inside.cut = true; continue; }
+      const i = blocks.findIndex((b) => b.line > c);
+      cutAt.set(i < 0 ? blocks.length : i, true);
+    }
+    const v = S.view, mark = '<div class="md-cut" title="The pull request removed text here. Switch to Code to see the file."><span>removed</span></div>';
+    const html = blocks.map((b, i) => {
+      let st = "";
+      // All its lines new: new. Any rewritten line, or new lines mixed with old ones: changed.
+      if (!whole) { let nw = 0, old = 0; for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod") { st = "mod"; break; } if (k === "new") nw++; else if (srcLines[n - 1] && srcLines[n - 1].trim()) old++; }
+        if (!st && nw) st = old ? "mod" : "new"; }
+      if (b.cut) st = "mod";
+      const hit = b.line <= v.end && b.end >= v.start;
+      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
+        + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
+        + '<div class="bd">' + b.html + "</div></div>";
+    }).join("") + (cutAt.has(blocks.length) ? mark : "");
+    box.innerHTML = (whole ? '<div class="md-banner">New file in this pull request.</div>' : "") + html;
+    // Tables and code blocks map row by row and line by line, so mark just the rows and lines the PR touched.
+    if (!whole) box.querySelectorAll(".mdu.t-table, .mdu.t-code").forEach((u) => {
+      const b = blocks.find((x) => x.line === Number(u.dataset.line)); if (!b) return;
+      const at = (n, el) => { const k = kind.get(n); if (k) el.classList.add("r-" + k); };
+      if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => at(b.line + (i === 0 ? 0 : i + 1), tr)); // row 0 is the header, then the --- line
+      else { const code = u.querySelector("pre code"); if (!code) return;
+        const first = b.line + (b.fenced ? 1 : 0), lines = code.textContent.replace(/\n$/, "").split("\n");
+        code.textContent = ""; lines.forEach((t, i) => { const sp = document.createElement("span"); sp.className = "cl"; sp.textContent = t + "\n"; at(first + i, sp); code.append(sp); }); }
+    });
+    // The page can't load outside images: show their alt text. Links open in a new tab.
+    box.querySelectorAll(".bd img").forEach((im) => { const t = document.createElement("span"); t.className = "md-img"; t.textContent = "Image: " + (im.getAttribute("alt") || im.getAttribute("src") || ""); im.replaceWith(t); });
+    box.querySelectorAll(".bd a[href]").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+    const first = box.querySelector(".mdu.hl");
+    box.scrollTop = first ? Math.max(0, first.offsetTop - box.clientHeight * 0.25) : 0;
+  }
+  // Preview or Code: the choice holds for this visit.
+  const setMdCode = (on) => { S.mdCode = on; if (S.view) show(S.view); };
+  $("mdPreview").onclick = () => setMdCode(false);
+  $("mdCode").onclick = () => setMdCode(true);
 
   // ---------- file tree ----------
   const closedDirs = new Set(); // dirs the viewer collapsed, kept across re-renders
