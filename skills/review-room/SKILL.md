@@ -44,7 +44,7 @@ A write to an existing document needs its current `version` as `if_version`. Lis
 
 ## 1. Find or create the page
 
-1. `Artifact` `action: "list"`, and look for an artifact titled **Review Room** that the user can write to (`action: "read"` says `writer`). Use the most recent one.
+1. `Artifact` `action: "list"`, and look for an artifact titled exactly **Review Room** (not **Review Room dev**, which is for testing the plugin) that the user can write to (`action: "read"` says `writer`). Use the most recent one.
 2. If there is none, copy `page/review-room.html` into your scratchpad and publish it with `icon: "headphones"`, a one-sentence `description`, and exactly these capabilities:
 
    ```json

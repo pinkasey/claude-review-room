@@ -60,6 +60,10 @@ Say "next", "back" or "repeat" to move through the tour, and "note that…" to s
 - **Large PRs:** the loader takes the first 100 changed files, and leaves out the content of files over about 400 KB.
 - **Sharing:** the page holds the code of the PRs you load, your conversations and your notes. Anyone you share the page with can read them, so don't share it if the code is private.
 
+## Testing changes
+
+Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html` from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
+
 ## Layout
 
 - `page/review-room.html`: the page.
