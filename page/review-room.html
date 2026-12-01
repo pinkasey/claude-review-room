@@ -412,8 +412,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // <!-- comments --> stay visible (GitHub hides them): swapped out around the sanitizer, then shown as escaped text.
   function mdHtml(tokens) {
     const found = [];
-    const raw = window.marked.parser(tokens).replace(/<!--([\s\S]*?)-->/g, (m, t) => { found.push(t.trim()); return "" + (found.length - 1) + ""; });
-    return clean(raw).replace(/(\d+)/g, (m, i) => (found[i] == null ? "" : '<span class="md-hidden">' + esc(found[i]) + "</span>"));
+    const raw = window.marked.parser(tokens).replace(/<!--([\s\S]*?)-->/g, (m, t) => { found.push(t.trim()); return "\uE000" + (found.length - 1) + "\uE001"; });
+    return clean(raw).replace(/\uE000(\d+)\uE001/g, (m, i) => (found[i] == null ? "" : '<span class="md-hidden">' + esc(found[i]) + "</span>"));
   }
   const lineAt = (src, idx) => { let n = 1; for (let i = 0; i < idx && i < src.length; i++) if (src.charCodeAt(i) === 10) n++; return n; };
   const locate = (src, raw, from) => { const i = src.indexOf(raw, from); if (i >= 0) return i; const f1 = (raw.split("\n").find((l) => l.trim()) || "").trim(); const j = f1 ? src.indexOf(f1, from) : -1; return j >= 0 ? j : from; };
