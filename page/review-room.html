@@ -117,6 +117,8 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .ln .tx { padding-right: 16px; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.hl { background: var(--hl); } .ln.hl .mk { background: var(--hl-mark); }
+/* Inside the yellow highlight, lines the PR changed keep a green bar, a + and a green line number, so "what Claude points at" and "what changed" both show. */
+.ln.hl.add .mk { background: var(--added-mark); } .ln.hl.add .no { color: var(--added-mark); font-weight: 600; } .ln.hl.add .no::before { content: "+"; margin-right: 2px; }
 .empty { margin: auto; max-width: 42ch; text-align: center; color: var(--muted); padding: 24px; }
 .hljs-keyword, .hljs-built_in, .hljs-literal { color: var(--tk-key); }
 .hljs-string, .hljs-regexp, .hljs-template-string { color: var(--tk-str); }
@@ -317,7 +319,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const frag = document.createDocumentFragment(); let target = null;
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
-      row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" : added.has(n) ? " add" : "");
+      row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" : "") + (added.has(n) ? " add" : "");
       const mk = document.createElement("span"); mk.className = "mk";
       const no = document.createElement("span"); no.className = "no"; no.textContent = n;
       const tx = document.createElement("span"); tx.className = "tx";

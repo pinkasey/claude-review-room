@@ -17,7 +17,7 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 | The page's database | Carries pull requests, tours, conversations, notes and what you're looking at between them | claude.ai |
 
 - **Quick questions** ("why is this a string compare?") are answered on the page in a second or two. The page knows the PR's diff, the lines you can see, and your conversation so far. Tick **Think harder** for better answers that take longer.
-- **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. The page prepares the question and you send it with Enter, so nothing reaches your session without your press. Claude Code researches the repository, then the page shows the code and speaks the answer.
+- **Deep questions** ("where else is this used?") go to the Claude Code session linked to the page. The page prepares the question and you send it with Enter: claude.ai lets a page send to Claude only during your own key press or click, and the page's quick answer uses that moment up. Claude Code researches the repository, then the page shows the code, speaks a short answer and puts the full answer in the chat panel. Each question still opens a comment thread on the page (that is how the page reaches your session), which Claude Code resolves without replying.
 - **Pick a PR, don't type it:** the page's picker lists the pull requests waiting for your review, and the open pull requests of your 5 most recently pushed repositories and the ones you pin (☆). Click one and Claude Code loads it. The lists come from your Claude Code session, so **Refresh** asks it for fresh ones. You can still paste a PR link.
 - **One session per pull request:** the header shows the Claude Code session that works on the PR you're looking at. **Change** starts a new session for the PR, gives you a line to paste into a session you already have, or switches to the page's default session. When the picker's "Start a new Claude Code session for each pull request I open" is on (the default), each PR you pick gets its own session.
 - **A new session that gets stuck:** a session started for a PR can stop at a permission prompt with nobody watching. The session that started it checks on it every few minutes, and the page shows "The new session for … is waiting for you" with a link to open it.
@@ -59,6 +59,10 @@ Say "next", "back" or "repeat" to move through the tour, and "note that…" to s
 - **Quick answers use your Claude usage**, and see only the PR's diff and what's on screen, not the rest of the repository.
 - **Large PRs:** the loader takes the first 100 changed files, and leaves out the content of files over about 400 KB.
 - **Sharing:** the page holds the code of the PRs you load, your conversations and your notes. Anyone you share the page with can read them, so don't share it if the code is private.
+
+## Testing changes
+
+Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html` from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
 
 ## Layout
 
