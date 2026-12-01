@@ -21,7 +21,7 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 - **Pick a PR, don't type it:** the page's picker lists the pull requests waiting for your review, and the open pull requests of your 5 most recently pushed repositories and the ones you pin (☆). Click one and Claude Code loads it. The lists come from your Claude Code session, so **Refresh** asks it for fresh ones. You can still paste a PR link.
 - **One session per pull request:** the header shows the Claude Code session that works on the PR you're looking at. **Change** starts a new session for the PR, gives you a line to paste into a session you already have, or switches to the page's default session. When the picker's "Start a new Claude Code session for each pull request I open" is on (the default), each PR you pick gets its own session.
 - **A new session that gets stuck:** a session started for a PR can stop at a permission prompt with nobody watching. The session that started it checks on it every few minutes, and the page shows "The new session for … is waiting for you" with a link to open it.
-- **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block. A block the PR added is green, one it changed is orange, and a red line marks where text was removed. In tables and code blocks only the touched rows and lines are coloured. **Code** switches to the source view, and the choice holds while the page is open.
+- **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block and colours that show what the PR did (see [Reading a Markdown preview](#reading-a-markdown-preview)). **Code** switches to the source view, and the choice holds while the page is open.
 - **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
 
 ## Installation
@@ -51,6 +51,17 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 | Enter | Send a pending question to Claude Code |
 
 Say "next", "back" or "repeat" to move through the tour, and "note that…" to save a review note. When you're done, ask Claude Code: "Post my Review Room notes."
+
+## Reading a Markdown preview
+
+| You see | It means |
+| --- | --- |
+| Green bar and fill | The PR added this block. Every block of a new file is green. |
+| Orange bar and fill | The PR changed this block: it rewrote a line of it, or added lines to it. |
+| Red "removed" line | The PR removed text here. **Code** shows the source. |
+| Yellow fill and outline | Claude is pointing at this block, on a tour stop or in an answer. It says nothing about what changed. |
+
+In tables and code blocks, only the rows and lines the PR touched are coloured.
 
 ## Limits
 
