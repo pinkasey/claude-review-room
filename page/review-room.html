@@ -118,8 +118,10 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
 .ln .tx { padding-right: 16px; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
+.ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 .ln.hl { background: var(--hl); } .ln.hl .mk { background: var(--hl-mark); }
 /* Inside the yellow highlight, lines the PR changed keep a green bar, a + and a green line number, so "what Claude points at" and "what changed" both show. */
+.ln.hl.chg .mk { background: var(--mod-mark); } .ln.hl.chg .no { color: var(--mod-mark); font-weight: 600; } .ln.hl.chg .no::before { content: "~"; margin-right: 2px; }
 .ln.hl.add .mk { background: var(--added-mark); } .ln.hl.add .no { color: var(--added-mark); font-weight: 600; } .ln.hl.add .no::before { content: "+"; margin-right: 2px; }
 /* Markdown preview: one block per heading, paragraph, list item, table, code block or quote, with its source lines in a gutter.
    The gutter's bar says what the PR did to the block: green new, orange changed. A red rule marks where text was removed. */
@@ -131,7 +133,7 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .mdu .gl { font: 11px/2.2 var(--mono); color: var(--muted); text-align: right; padding-right: 8px; user-select: none; font-variant-numeric: tabular-nums; border-right: 3px solid transparent; }
 .mdu.new { background: var(--added); } .mdu.new .gl { border-right-color: var(--added-mark); color: var(--added-mark); }
 .mdu.mod { background: var(--mod); } .mdu.mod .gl { border-right-color: var(--mod-mark); color: var(--mod-mark); }
-.mdu.hl { background: var(--hl); box-shadow: inset 0 0 0 1px var(--hl-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; } .mdu.hl:not(.new):not(.mod) .gl { border-right-color: var(--hl-mark); }
+.mdu.hl { background: var(--hl); box-shadow: inset 0 0 0 1px var(--hl-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; }
 .mdu .bd { min-width: 0; max-width: 78ch; overflow-wrap: anywhere; }
 .mdu .bd > :first-child { margin-top: 0; } .mdu .bd > :last-child { margin-bottom: 0; }
 .mdu.t-heading { margin-top: 10px; }
@@ -362,9 +364,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (canPreview && !S.mdCode) { renderMd(f); trackSeen(); savePosition(); markActive(); return true; }
     const lang = LANG[(S.view.path.split(".").pop() || "").toLowerCase()];
     const frag = document.createDocumentFragment(); let target = null;
+    const kinds = f ? diffMarks(f).kind : new Map(); // new (green) or rewritten (orange), as in the Markdown preview
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
-      row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" : "") + (added.has(n) ? " add" : "");
+      const k = kinds.get(n) || (added.has(n) ? "new" : "");
+      row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" : "") + (k === "mod" ? " chg" : k ? " add" : "");
       const mk = document.createElement("span"); mk.className = "mk";
       const no = document.createElement("span"); no.className = "no"; no.textContent = n;
       const tx = document.createElement("span"); tx.className = "tx";
@@ -509,7 +513,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const html = blocks.map((b, i) => {
       let st = "";
       // All its lines new: new. Any rewritten line, or new lines mixed with old ones: changed.
-      if (!whole) { let nw = 0, old = 0; for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod") { st = "mod"; break; } if (k === "new") nw++; else if (srcLines[n - 1] && srcLines[n - 1].trim()) old++; }
+      { let nw = 0, old = 0; for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod") { st = "mod"; break; } if (k === "new") nw++; else if (srcLines[n - 1] && srcLines[n - 1].trim()) old++; }
         if (!st && nw) st = old ? "mod" : "new"; }
       if (b.cut) st = "mod";
       const hit = b.line <= v.end && b.end >= v.start;
@@ -519,7 +523,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }).join("") + (cutAt.has(blocks.length) ? mark : "");
     box.innerHTML = (whole ? '<div class="md-banner">New file in this pull request.</div>' : "") + html;
     // Tables and code blocks map row by row and line by line, so mark just the rows and lines the PR touched.
-    if (!whole) box.querySelectorAll(".mdu.t-table, .mdu.t-code").forEach((u) => {
+    box.querySelectorAll(".mdu.t-table, .mdu.t-code").forEach((u) => {
       const b = blocks.find((x) => x.line === Number(u.dataset.line)); if (!b) return;
       const at = (n, el) => { const k = kind.get(n); if (k) el.classList.add("r-" + k); };
       if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => at(b.line + (i === 0 ? 0 : i + 1), tr)); // row 0 is the header, then the --- line
