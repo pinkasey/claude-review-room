@@ -23,7 +23,7 @@ The plugin root is two levels up from this skill's base directory. There:
 
 ## The database
 
-`<key>` is `owner~repo@number` in lower case, for example `octo-org~web-app@42`. Every time (`ts`, `createdAt`, `updatedAt`) is UTC ISO 8601 ending in `Z`.
+`<key>` is `owner~repo@number` in lower case, for example `octo-org~web-app@42`. Every time (`ts`, `createdAt`, `updatedAt`) is UTC ISO 8601 ending in `Z`, and is the real current time: take it from `date -u +%Y-%m-%dT%H:%M:%S.%3NZ` right before the write, never a rounded or guessed time. The page orders the conversation by `createdAt`, so a time in the future pins your answer below everything said after it.
 
 | Path | Written by | Holds |
 | --- | --- | --- |

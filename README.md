@@ -51,7 +51,7 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 | Esc | Stop speaking |
 | Enter | Send a pending question to Claude Code |
 
-Say "next", "back" or "repeat" to move through the tour, and "note that…" to save a review note. When you're done, ask Claude Code: "Post my Review Room notes."
+Press ↻ on one of Claude's messages to hear it again from the start; **Repeat stop** replays the current tour stop. Say "next", "back" or "repeat" to move through the tour, and "note that…" to save a review note. When you're done, ask Claude Code: "Post my Review Room notes."
 
 ## Reading a Markdown preview
 
