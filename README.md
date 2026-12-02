@@ -48,6 +48,7 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 | T | Cut in and talk while Claude speaks |
 | ← → | Previous and next tour stop |
 | F | Show or hide the file list |
+| [ ] | Previous and next change in the file |
 | Esc | Stop speaking |
 | Enter | Send a pending question to Claude Code |
 
