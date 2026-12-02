@@ -5,7 +5,8 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/after_push.py\"" }
+          { "type": "command", "if": "Bash(git push *)", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/after_push.py\"" },
+          { "type": "command", "if": "Bash(git -C *)", "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/after_push.py\"" }
         ]
       }
     ]
