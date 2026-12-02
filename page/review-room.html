@@ -332,9 +332,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // One conversation per PR, kept in convos/<owner~repo@number>/turns.
   const prKey = () => S.key;
   const asTurn = (t) => ({ role: t.role === "you" ? "user" : "assistant", content: (t.ctx ? t.ctx + " " : "") + t.text });
-  function record(role, text, ctx = "", key = S.key) {
+  function record(role, text, ctx = "", key = S.key, at = new Date().toISOString()) {
     if (db && key) {
-      return db.collection("convos/" + key + "/turns").add({ role, text, ctx, createdAt: new Date().toISOString() })
+      return db.collection("convos/" + key + "/turns").add({ role, text, ctx, createdAt: at })
         .catch((e) => { say(role, text); say("sys", "Couldn't save this to the conversation (" + (e && e.code) + ")."); });
     }
     say(role, text); S.turns.push(asTurn({ role, text, ctx }));
@@ -699,18 +699,22 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const input = [{ role: "user", content: RULES + "\n\n" + context() }, ...prior.slice(-16), { role: "user", content: text }];
     if (input[1] && input[1].role === "assistant") input.splice(1, 0, { role: "user", content: "(earlier in the conversation)" });
     S.afterAnswer = null;
-    const key = S.key;
+    const key = S.key, step = S.step, askedAt = new Date().toISOString();
     try {
       const { text: answer } = await sample(input, { modelTier: $("think").checked ? "default" : "quick", tools, signal: ctl.signal,
         onText: ({ text }) => { bubble.lastChild.textContent = text; } });
-      bubble.remove(); record("claude", answer, "", key);
+      // Saved at the time of the question, so it stays right after it even if the tour moved on meanwhile.
+      bubble.remove(); record("claude", answer, "", key, askedAt);
+      if (S.key !== key || S.step !== step) { if (!busy) setStatus("Ready"); return; } // moved on: don't talk over the new stop; ↻ plays it
       const heardAll = await speak(answer); if (!busy) setStatus("Ready");
       const next = S.afterAnswer; S.afterAnswer = null;
       if (next && heardAll && S.key === key) next();
     } catch (e) {
-      bubble.classList.remove("live");
-      if (e.code === "cancelled") { bubble.lastChild.textContent = e.text || "(stopped)"; setStatus("Ready"); return; }
-      bubble.lastChild.textContent = e.text || "";
+      // A stopped or failed answer leaves the temporary bubble; save what arrived, in its place in time.
+      bubble.remove();
+      const part = String(e.text || "").trim();
+      if (part) record("claude", part + " (stopped)", "", key, askedAt);
+      if (e.code === "cancelled") { setStatus("Ready"); return; }
       const why = { not_granted: "You declined Claude for this page; deep questions still go to Claude Code.", rate_limited: "Too many questions at once; wait a moment.", tools_unavailable: "Quick answers aren't available in this view." }[e.code] || "That answer failed (" + e.code + "). Try again.";
       say("sys", why); setStatus("Ready");
       if (e.code === "not_granted" || e.code === "tools_unavailable") sample = null;
