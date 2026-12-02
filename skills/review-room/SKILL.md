@@ -89,6 +89,13 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    Pass `if_version` for documents that exist.
 6. Tell the user what loaded and how many stops the tour has. The page switches to it, and it appears in the page's PR menu.
 
+**Keep it current.** When you push to the branch of a pull request that is loaded in the Review Room, reload it there in the same turn, without being asked: the page can't see pushes, and the user expects it to show the branch as it is now. `load_pr.py` records each loaded PR's branch, and the plugin's hook reminds you after a `git push` to one of them.
+
+1. Run `load_pr.py` again, into a fresh folder.
+2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop.
+3. One batch, as in step 5, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone.
+4. Tell the user in one line that the Review Room shows the push.
+
 ## 4. Messages from the page
 
 The page posts its requests as comments sent to Claude. They arrive as a turn headed `[Artifact comment sent to Claude]`. The text starts with `[Review Room]` and may end with `(For Claude session <id>.)`.

@@ -37,6 +37,24 @@ def pr_key(repo, number):
     return repo.lower().replace("/", "~") + "@" + str(number)
 
 
+LOADED = os.path.expanduser("~/.claude/review-room/loaded.json")
+
+
+def remember(key, repo, head):
+    """Record the PR's branch, so the plugin's hook can remind Claude to reload it after a push to it.
+    A PR from a fork (head None) isn't pushed from here, so it isn't recorded."""
+    try:
+        loaded = json.load(open(LOADED))
+    except (OSError, ValueError):
+        loaded = {}
+    if head:
+        loaded[key] = {"repo": repo, "head": head}
+    else:
+        loaded.pop(key, None)
+    os.makedirs(os.path.dirname(LOADED), exist_ok=True)
+    json.dump(loaded, open(LOADED, "w"), indent=1)
+
+
 def main(repo, number, out):
     pr = gh(f"repos/{repo}/pulls/{number}")
     repo = pr["base"]["repo"]["full_name"]  # as GitHub spells it, so one PR always gets one key
@@ -51,6 +69,7 @@ def main(repo, number, out):
         "steps": [],
     }
     json.dump(meta, open(f"{out}/prs/{key}.json", "w"))
+    remember(key, repo, pr["head"]["ref"] if pr["head"]["repo"] and pr["head"]["repo"]["full_name"] == repo else None)
     print("key\t" + key)
     if len(files) == 100:
         print("NOTE: only the first 100 changed files were loaded")

@@ -22,6 +22,7 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 - **One session per pull request:** the header shows the Claude Code session that works on the PR you're looking at. **Change** starts a new session for the PR, gives you a line to paste into a session you already have, or switches to the page's default session. When the picker's "Start a new Claude Code session for each pull request I open" is on (the default), each PR you pick gets its own session.
 - **A new session that gets stuck:** a session started for a PR can stop at a permission prompt with nobody watching. The session that started it checks on it every few minutes, and the page shows "The new session for … is waiting for you" with a link to open it.
 - **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block and colours that show what the PR did (see [Reading a Markdown preview](#reading-a-markdown-preview)). **Code** switches to the source view, and the choice holds while the page is open.
+- **Stays current:** when your Claude Code session pushes to the branch of a pull request you have open, it reloads the pull request in the page. A hook in the plugin reminds the session after each `git push`.
 - **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
 
 ## Installation
@@ -81,4 +82,5 @@ Keep a second page, **Review Room dev**, for trying a branch before it ships. In
 - `page/review-room.html`: the page.
 - `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
 - `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).
+- `hooks/after_push.py`: after a `git push` to a loaded pull request's branch, reminds the session to reload it in the page.
 - `skills/review-room/SKILL.md`: what Claude Code does: set up the page, load PRs and write tours, answer the page's questions, post the review.
