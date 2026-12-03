@@ -23,6 +23,7 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 - **A new session that gets stuck:** a session started for a PR can stop at a permission prompt with nobody watching. The session that started it checks on it every few minutes, and the page shows "The new session for … is waiting for you" with a link to open it.
 - **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block and colours that show what the PR did (see [Reading a Markdown preview](#reading-a-markdown-preview)). **Code** switches to the source view, and the choice holds while the page is open.
 - **Stays current:** when your Claude Code session pushes to the branch of a pull request you have open, it reloads the pull request in the page. A hook in the plugin reminds the session after each `git push`.
+- **Shows merges:** a Merged or Closed badge appears beside the pull request link. The state is read when the pull request loads and when the picker refreshes; a cloud session also watches the pull request and updates the badge as soon as it is merged or closed.
 - **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
 
 ## Installation

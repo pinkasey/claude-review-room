@@ -76,6 +76,8 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .sessname { color: var(--fg); font-weight: 500; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.small { padding: 2px 8px; font-size: 13px; }
 /* A new session that needs the user (a permission prompt) or failed to start: one line each, under the header row. */
+.prstate { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #fff; background: #8250df; }
+.prstate.closed { background: #cf222e; }
 .hbar { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
 .hnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-radius: 6px; background: var(--hl); border-left: 3px solid var(--hl-mark); font-size: 13px; }
 .hnote.failed { border-left-color: var(--danger); }
@@ -215,6 +217,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <header>
   <select id="prMenu" class="prmenu" aria-label="Pull request"><option value="">Loading…</option></select>
   <a id="prLink" href="#" target="_blank" rel="noopener" hidden></a>
+  <span id="prState" class="prstate" hidden></span>
   <span class="link-state"><span class="dot" id="linkDot"></span><span id="linkText">Checking Claude Code link…</span><span class="sessname" id="sessName" hidden></span><a id="sessLink" target="_blank" rel="noopener" hidden>Open</a><button class="btn small" type="button" id="sessChange" title="Which Claude Code session works on this pull request">Change</button></span>
   <div class="hbar" id="handoverBar" role="status" hidden></div>
 </header>
@@ -863,7 +866,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const sel = $("prMenu"); sel.textContent = "";
     const list = Object.entries(S.prs).sort((a, b) => String(b[1].loadedAt || "").localeCompare(String(a[1].loadedAt || "")));
     if (!list.length) sel.append(new Option("No pull request loaded", ""));
-    for (const [k, p] of list) sel.append(new Option(String(p.repo || "").split("/").pop() + "#" + p.number + " · " + (p.title || ""), k));
+    for (const [k, p] of list) sel.append(new Option(String(p.repo || "").split("/").pop() + "#" + p.number + " · " + (p.title || "") + (p.state === "merged" || p.state === "closed" ? " (" + p.state + ")" : ""), k));
     sel.append(new Option("+ Open another PR…", OPEN));
     sel.value = S.key || "";
   }
@@ -1099,7 +1102,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const box = $("code"); box.textContent = "";
       const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading the pull request…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
-      $("path").textContent = "No code on screen"; $("stopNum").textContent = ""; $("play").textContent = "Start tour"; $("prLink").hidden = true;
+      $("path").textContent = "No code on screen"; $("stopNum").textContent = ""; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true;
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData(); },
         (e) => say("sys", "Couldn't load the pull request's files (" + (e && e.code) + "). Reload the page."));
     }
@@ -1113,7 +1116,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   function onData() {
     followConvo();
-    if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#"; }
+    if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
+      const st = $("prState"), done = S.pr.state === "merged" || S.pr.state === "closed";
+      st.hidden = !done; st.className = "prstate " + (S.pr.state || ""); st.textContent = S.pr.state === "merged" ? "Merged" : "Closed"; }
     // Snapshots arrive in any order: wait until the first stop's file is here.
     if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); $("stopNum").textContent = S.steps.length + " stops"; }
   }
