@@ -27,7 +27,7 @@ The plugin root is two levels up from this skill's base directory. There:
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
+| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `tourSha` (the commit the tour was last checked against; the page warns when it differs from `sha`), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
 | `prs/<key>/files/<id>` | you | one changed file: `path`, `status`, `patch`, `content`, `added` (line numbers) |
 | `state/current` | you, page | `{key}`: the PR the page shows |
 | `state/position` | page | what the user is looking at: `path`, `start`/`end` (highlighted), `visible` (`{start, end}`), `pr`, `step` (0-based) |
@@ -79,7 +79,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    - `say` is spoken aloud. Write 2 to 5 short sentences: what this code does and what a reviewer should watch for. Use no markdown or code, and name identifiers plainly.
    - Line numbers are new-file line numbers. Check each range against the file's `content`.
    - Put real concerns in the stops, and say when you are not sure.
-4. Set `steps` in `<scratch>/load/prs/<key>.json` to the tour.
+4. Set `steps` in `<scratch>/load/prs/<key>.json` to the tour, and `tourSha` to its `sha`.
 5. One `batch` (at most 50 writes and 1 MiB; split larger PRs and write `prs/<key>` last):
    - `set` each `prs/<key>/files/<id>` from its file.
    - `set` `prs/<key>`.
@@ -94,7 +94,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 **Keep it current.** When you push to the branch of a pull request that is loaded in the Review Room, reload it there in the same turn, without being asked: the page can't see pushes, and the user expects it to show the branch as it is now. `load_pr.py` records each loaded PR's branch, and the plugin's hook reminds you after a `git push` to one of them.
 
 1. Run `load_pr.py` again, into a fresh folder.
-2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop.
+2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop. Then set `tourSha` to the new `sha`. If you can't check the tour now, keep the old `tourSha`: the page then tells the user the tour is from an older commit.
 3. One batch, as in step 5, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone.
 4. Tell the user in one line that the Review Room shows the push.
 
