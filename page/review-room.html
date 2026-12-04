@@ -10,7 +10,7 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
   --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc;
-  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c;
+  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --pt: #e2eaff; --pt-mark: #2f5bd3;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, "Courier New", monospace;
@@ -18,13 +18,13 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt: #1d2848; --pt-mark: #7d9cf5;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt: #1d2848; --pt-mark: #7d9cf5;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
 
@@ -132,7 +132,8 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .ln .tx { padding-right: 16px; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
-.ln.hl { background: var(--hl); } .ln.hl .mk { background: var(--hl-mark); }
+/* Blue means "Claude is pointing here"; green, orange and red always mean a change. */
+.ln.hl { background: var(--pt); } .ln.hl .mk { background: var(--pt-mark); }
 /* Inside the yellow highlight, lines the PR changed keep a green bar, a + and a green line number, so "what Claude points at" and "what changed" both show. */
 .ln.hl.chg .mk { background: var(--mod-mark); } .ln.hl.chg .no { color: var(--mod-mark); font-weight: 600; } .ln.hl.chg .no::before { content: "~"; margin-right: 2px; }
 .ln.hl.add .mk { background: var(--added-mark); } .ln.hl.add .no { color: var(--added-mark); font-weight: 600; } .ln.hl.add .no::before { content: "+"; margin-right: 2px; }
@@ -149,7 +150,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .mdu .gl { font: 11px/2.2 var(--mono); color: var(--muted); text-align: right; padding-right: 8px; user-select: none; font-variant-numeric: tabular-nums; border-right: 3px solid transparent; }
 .mdu.new { background: var(--added); } .mdu.new .gl { border-right-color: var(--added-mark); color: var(--added-mark); }
 .mdu.mod { background: var(--mod); } .mdu.mod .gl { border-right-color: var(--mod-mark); color: var(--mod-mark); }
-.mdu.hl { background: var(--hl); box-shadow: inset 0 0 0 1px var(--hl-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; }
+.mdu.hl { background: var(--pt); box-shadow: inset 0 0 0 1px var(--pt-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; }
 .mdu .bd { min-width: 0; max-width: 78ch; overflow-wrap: anywhere; }
 .mdu .bd > :first-child { margin-top: 0; } .mdu .bd > :last-child { margin-bottom: 0; }
 .mdu.t-heading { margin-top: 10px; }
@@ -165,7 +166,8 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .mdu .bd th, .mdu .bd td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
 .mdu .bd a { color: var(--accent); }
 /* Tables and code blocks: the bar marks the block, the row or line colours show exactly what changed. */
-.mdu.t-table, .mdu.t-code { background: none; } .mdu.t-table.hl, .mdu.t-code.hl { background: var(--hl); }
+.mdu.t-table, .mdu.t-code { background: none; } .mdu.t-table.hl, .mdu.t-code.hl { background: none; box-shadow: none; } /* tables and code blocks point at their rows and lines */
+.mdu tr.r-hl, .mdu .cl.r-hl { background: var(--pt); outline: 1px solid var(--pt-mark); outline-offset: -1px; }
 .mdu .r-new { background: var(--added); box-shadow: inset 3px 0 var(--added-mark); } .mdu .r-mod { background: var(--mod); box-shadow: inset 3px 0 var(--mod-mark); }
 .mdu .bd .cl { display: block; }
 .mdu .li { display: flex; gap: 8px; } .mdu .li .mk2 { flex: none; min-width: 1.3em; color: var(--muted); font-variant-numeric: tabular-nums; } .mdu .li .lb { min-width: 0; }
@@ -617,10 +619,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
           if (was[j] != null) markRanges(td, changedRanges(was[j], now));
         });
       };
-      if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => markRow(b.line + (i === 0 ? 0 : i + 1), tr)); // row 0 is the header, then the --- line
+      const pointed = (n, el) => { if (n >= v.start && n <= v.end) el.classList.add("r-hl"); };
+      if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => { const n = b.line + (i === 0 ? 0 : i + 1); markRow(n, tr); pointed(n, tr); }); // row 0 is the header, then the --- line
       else { const code = u.querySelector("pre code"); if (!code) return;
         const first = b.line + (b.fenced ? 1 : 0), lines = code.textContent.replace(/\n$/, "").split("\n");
-        code.textContent = ""; lines.forEach((t, i) => { const sp = document.createElement("span"); sp.className = "cl"; sp.textContent = t + "\n"; at(first + i, sp); code.append(sp); }); }
+        code.textContent = ""; lines.forEach((t, i) => { const sp = document.createElement("span"); sp.className = "cl"; sp.textContent = t + "\n"; at(first + i, sp); pointed(first + i, sp); code.append(sp); }); }
     });
     // The page can't load outside images: show their alt text. Links open in a new tab.
     box.querySelectorAll(".bd img").forEach((im) => { const t = document.createElement("span"); t.className = "md-img"; t.textContent = "Image: " + (im.getAttribute("alt") || im.getAttribute("src") || ""); im.replaceWith(t); });
