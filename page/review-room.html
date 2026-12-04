@@ -119,7 +119,7 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 /* One column as wide as the longest line, so line colours reach past the visible width when scrolled sideways. */
 .lines { width: max-content; min-width: 100%; }
 .ln .wd, .mdu .wd { background: var(--added-word); }
-.mdu .c-mod { background: var(--mod); }
+.mdu .c-mod { background: var(--mod); } .mdu .r-mark { box-shadow: inset 3px 0 var(--mod-mark); } /* a rewritten row: a bar like the code view's, colour only on its changed cells */
 .ln { display: grid; grid-template-columns: 4px 3.5em 1fr; white-space: pre; }
 .ln .mk { background: transparent; }
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
@@ -604,6 +604,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         tr.querySelectorAll("th, td").forEach((td, j) => {
           const now = td.textContent;
           if (was[j] === now) return;
+          tr.classList.add("r-mark");
           td.classList.add(was[j] == null ? "r-new" : "c-mod");
           if (was[j] != null) markRanges(td, changedRanges(was[j], now));
         });

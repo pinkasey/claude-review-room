@@ -64,7 +64,7 @@ Press ↻ on one of Claude's messages to hear it again from the start; **Repeat 
 | Red "removed" line | The PR removed text here. **Code** shows the source. |
 | Yellow fill and outline | Claude is pointing at this block, on a tour stop or in an answer. It says nothing about what changed. |
 
-In code blocks, only the lines the PR touched are coloured. A table isn't marked as a whole: a new row is green, and a rewritten row colours only the cells it changed, with the changed words in darker green.
+In code blocks, only the lines the PR touched are coloured. A table isn't marked as a whole: a new row is green, and a rewritten row gets an orange bar on its left and colours only the cells it changed, with the changed words in darker green.
 
 The code view uses the same colours per line. On an orange line, a darker green marks the exact text the PR added or changed, as on GitHub.
 
