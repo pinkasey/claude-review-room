@@ -64,7 +64,7 @@ def main(repo, number, out):
     os.makedirs(f"{out}/files", exist_ok=True)
     meta = {
         "repo": repo, "number": int(number), "title": pr["title"], "url": pr["html_url"],
-        "head": pr["head"]["ref"], "summary": (pr.get("body") or "")[:6000],
+        "head": pr["head"]["ref"], "state": "merged" if pr.get("merged") else pr["state"], "summary": (pr.get("body") or "")[:6000],
         "loadedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "steps": [],
     }
