@@ -299,7 +299,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     </form>
     <label class="opt"><input type="checkbox" id="newSess"> Start a new Claude Code session for each pull request or tour I open</label>
     <form id="openForm" class="openform">
-      <input id="openInput" type="text" placeholder="Or paste a PR link, owner/repo#123, or 123" aria-label="Pull request to open" autocomplete="off">
+      <input id="openInput" type="text" placeholder="Or paste a PR link, owner/repo#123 or 123, or owner/repo to tour it" aria-label="Pull request or repository to open" autocomplete="off">
       <button class="btn" type="submit">Open</button>
     </form>
   </div>
@@ -1041,7 +1041,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   $("openForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const pr = parsePr($("openInput").value);
-    if (!pr) { say("sys", "Couldn't read that. Use a PR link, owner/repo#123, or a number."); return; }
+    if (!pr) {
+      // owner/repo or a repository link: show the tour form for it.
+      const m = $("openInput").value.trim().match(/^(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/);
+      if (!m) { say("sys", "Couldn't read that. Use a PR link, owner/repo#123, a number, or owner/repo for a tour."); return; }
+      $("openInput").value = ""; S.tourRepo = m[1]; renderPicker(); $("tourPrompt").focus(); return;
+    }
     $("openInput").value = ""; openPr(pr);
   });
 
@@ -1093,7 +1098,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const li = el("li", "repo" + (r.name === S.pickRepo ? " on" : ""));
       const b = el("button", "pick"); b.type = "button"; b.title = r.error ? r.name + ": " + r.error : r.name;
       b.append(el("span", "nm", r.name), el("span", "ct", r.error ? "!" : String((r.prs || []).length)));
-      b.onclick = () => { S.pickRepo = r.name; try { localStorage.setItem("rr-repo", r.name); } catch {} renderPicker(); };
+      b.onclick = () => { S.pickRepo = r.name; S.tourRepo = null; try { localStorage.setItem("rr-repo", r.name); } catch {} renderPicker(); };
       const pinned = pins.has(r.name.toLowerCase());
       const star = el("button", "star", pinned ? "★" : "☆"); star.type = "button";
       star.setAttribute("aria-pressed", String(pinned)); star.title = pinned ? "Unpin" : "Pin, so it stays in this list";
@@ -1102,11 +1107,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       li.append(b, star); ul.append(li);
     }
     const repo = repos.find((r) => r.name === S.pickRepo);
-    $("tourForm").hidden = !repo;
-    if (repo) {
-      $("tourTitle").textContent = "Tour " + repo.name;
+    // A repository typed into the box below, or else the one picked in the list.
+    const tourName = S.tourRepo || (repo && repo.name); S.tourFor = tourName;
+    $("tourForm").hidden = !tourName;
+    if (tourName) {
+      $("tourTitle").textContent = "Tour " + tourName;
       const tl = $("tourList"); tl.textContent = "";
-      const tours = Object.entries(S.prs).filter(([, p]) => isTour(p) && same(p.repo, repo.name)).sort((a, b) => String(b[1].loadedAt || "").localeCompare(String(a[1].loadedAt || "")));
+      const tours = Object.entries(S.prs).filter(([, p]) => isTour(p) && same(p.repo, tourName)).sort((a, b) => String(b[1].loadedAt || "").localeCompare(String(a[1].loadedAt || "")));
       for (const [k, p] of tours) {
         const b = el("button", "prrow"); b.type = "button"; b.title = p.prompt || p.title || p.slug;
         b.append(el("span", "no", p.slug), el("span", "tt", p.title || ""), el("span", "mt", [p.prompt ? "“" + p.prompt + "”" : "", p.ref, ago(p.loadedAt), p.follow ? "kept current" : ""].filter(Boolean).join(" · ")));
@@ -1127,7 +1134,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // A tour of the picked repository: Claude Code explores it, loads the files the tour needs, and writes the stops.
   $("tourForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const repo = S.pickRepo; if (!repo) return;
+    const repo = S.tourFor; if (!repo) return;
     const prompt = $("tourPrompt").value.trim(), ref = $("tourRef").value.trim(), k = ["tour", repo, ref, prompt].join(" ");
     if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) { say("sys", "Claude Code is already preparing that tour. The page switches to it when it's ready."); return; }
     const sent = await toClaudeCode("[Review Room] Tour repository " + repo + (ref ? " on branch " + ref : " on its default branch") + (prompt ? ". The user asked for: “" + prompt + "”" : "") + "."
