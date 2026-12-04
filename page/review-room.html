@@ -538,6 +538,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       else { const last = out[out.length - 1]; if (last && last[1] === pos) last[1] += B[j].length; else out.push([pos, pos + B[j].length]); }
       pos += B[j].length; j++;
     }
+    // Like GitHub: a short run of punctuation or spaces between two changes counts as changed, so "(" and "); " don't split a mark.
+    for (let k = out.length - 1; k > 0; k--) if (/^[^\w"']{1,3}$/.test(b.slice(out[k - 1][1], out[k][0]))) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
     return out.filter(([x, y]) => b.slice(x, y).trim());
   }
   // Wraps those ranges of el's text in .wd spans, across the syntax highlighter's spans.
