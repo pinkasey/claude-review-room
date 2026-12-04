@@ -114,6 +114,15 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .tree .file .ct { margin-left: auto; font: 11px var(--mono); color: var(--added-mark); font-variant-numeric: tabular-nums; }
 .tree .file.on { background: var(--accent-soft); font-weight: 600; }
 .tree .none { color: var(--muted); padding: 6px; }
+.tree .file.off { color: var(--muted); }
+.tree .file.off .ct { color: var(--muted); }
+.tourform { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.tourform h3 { margin: 0; }
+.tourform input[type="text"] { min-width: 0; flex: 1 1 18ch; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.tourform > input[type="text"] { flex: none; }
+.tourrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tourform ul { margin: 0; padding: 0; list-style: none; }
+.notes .btn { margin-top: 6px; }
 .iconbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 0 6px; line-height: 1.6; }
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .pane-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); min-width: 0; }
@@ -211,6 +220,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .btn.deep { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .status { font-size: 13px; color: var(--muted); min-width: 10ch; }
 .say { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.ver { font: 11px var(--mono); color: var(--muted); opacity: .7; }
 .opt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
 
@@ -237,7 +247,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 
 <main>
   <aside class="pane files" id="filesPane" aria-label="Changed files">
-    <div class="pane-head">Files changed <span class="stopnum" id="fileCount"></span><button class="iconbtn" id="hideFiles" type="button" title="Hide the file list (F)" aria-label="Hide the file list">«</button></div>
+    <div class="pane-head"><span id="filesTitle">Files changed</span> <span class="stopnum" id="fileCount"></span><button class="iconbtn" id="hideFiles" type="button" title="Hide the file list (F)" aria-label="Hide the file list">«</button></div>
     <input id="fileFilter" type="search" placeholder="Filter files" aria-label="Filter files" autocomplete="off">
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
@@ -253,13 +263,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       <div class="stack" id="history"></div>
       <div class="stack" id="live"></div>
     </div>
-    <div class="notes"><h2>Review notes</h2><ul id="notes"><li class="sys" style="list-style:none;margin-left:-18px;color:var(--muted)">Say “note that…” to add one.</li></ul></div>
+    <div class="notes"><h2 id="notesTitle">Review notes</h2><ul id="notes"><li class="sys" style="list-style:none;margin-left:-18px;color:var(--muted)">Say “note that…” to add one.</li></ul></div>
   </section>
 </main>
 
 <dialog id="picker" class="picker" aria-labelledby="pickTitle">
   <div class="pick-head">
-    <h2 id="pickTitle">Open a pull request</h2>
+    <h2 id="pickTitle">Open a pull request or a tour</h2>
     <span class="pick-age" id="pickAge"></span>
     <button class="btn" type="button" id="pickRefresh" title="Ask Claude Code to fetch the lists again">Refresh</button>
     <button class="iconbtn" type="button" id="pickClose" title="Close (Esc)" aria-label="Close">✕</button>
@@ -268,7 +278,16 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <section id="waitSec" hidden><h3>Waiting for your review</h3><ul id="waitList"></ul></section>
     <div class="pick-cols">
       <section><h3>Repositories</h3><ul id="repoList"></ul></section>
-      <section class="pick-prs"><h3 id="prsTitle">Open pull requests</h3>
+      <section class="pick-prs">
+        <form id="tourForm" class="tourform" hidden>
+          <h3 id="tourTitle">Tour this repository</h3>
+          <input id="tourPrompt" type="text" placeholder="What to show (optional): how billing works, devops…" aria-label="What the tour should show" autocomplete="off">
+          <div class="tourrow"><input id="tourRef" type="text" placeholder="Branch (default: the default branch)" aria-label="Branch" autocomplete="off">
+            <label class="opt"><input type="checkbox" id="tourFollow"> Keep it current with new commits</label>
+            <button class="btn" type="submit">Start tour</button></div>
+          <ul id="tourList"></ul>
+        </form>
+        <h3 id="prsTitle">Open pull requests</h3>
         <input id="prFilter" type="search" placeholder="Filter by title, number or author" aria-label="Filter pull requests" autocomplete="off">
         <ul id="prList"></ul></section>
     </div>
@@ -278,9 +297,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       <input id="pinInput" type="text" placeholder="Pin another repository: owner/repo" aria-label="Repository to pin" autocomplete="off">
       <button class="btn" type="submit">Pin</button>
     </form>
-    <label class="opt"><input type="checkbox" id="newSess"> Start a new Claude Code session for each pull request I open</label>
+    <label class="opt"><input type="checkbox" id="newSess"> Start a new Claude Code session for each pull request or tour I open</label>
     <form id="openForm" class="openform">
-      <input id="openInput" type="text" placeholder="Or paste a PR link, owner/repo#123, or 123" aria-label="Pull request to open" autocomplete="off">
+      <input id="openInput" type="text" placeholder="Or paste a PR link, owner/repo#123 or 123, or owner/repo to tour it" aria-label="Pull request or repository to open" autocomplete="off">
       <button class="btn" type="submit">Open</button>
     </form>
   </div>
@@ -313,14 +332,15 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
   <input class="say" id="say" type="text" placeholder="Or type a question and press Enter" autocomplete="off">
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
-  <label class="opt" title="Smarter answers, but slower"><input type="checkbox" id="think"> Think harder</label>
+  <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
+  <span class="ver" title="Review Room plugin version">v1.0.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { handovers: {}, requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], pendingDeep: null, sessionId: null, focusTs: null, items: [], local: [], mdCode: false };
+  const S = { handovers: {}, requested: {}, links: {}, sessionTitle: null, catalog: null, pins: [], pickRepo: null, refreshing: false, autoPicked: false, prsReady: false, prs: {}, key: null, wantKey: null, pr: null, files: {}, steps: [], step: -1, view: null, turns: [], notes: [], tree: [], pendingDeep: null, sessionId: null, focusTs: null, items: [], local: [], mdCode: false };
   let db = null, sample = null, tts = null, dict = null, comments = null;
   let busy = null; // AbortController of the running answer
 
@@ -351,6 +371,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   // One conversation per PR, kept in convos/<owner~repo@number>/turns.
   const prKey = () => S.key;
+  const isTour = (p) => !!p && p.kind === "tour";
+  // What the user calls it: owner/repo#12 for a pull request, owner/repo · slug for a repository tour.
+  const nameOf = (p, key) => p ? (isTour(p) ? p.repo + " · " + p.slug : p.repo + "#" + p.number) : String(key || "").replace("~", "/").replace("@tour-", " · ").replace("@", "#");
+  const thing = () => isTour(S.pr) ? "tour" : "pull request";
+  const what = () => isTour(S.pr) ? "tour " + S.key : "pull request " + nameOf(S.pr, S.key); // how messages to Claude Code name it
   const asTurn = (t) => ({ role: t.role === "you" ? "user" : "assistant", content: (t.ctx ? t.ctx + " " : "") + t.text });
   function record(role, text, ctx = "", key = S.key, at = new Date().toISOString()) {
     if (db && key) {
@@ -390,12 +415,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     let lines, first, added = new Set();
     if (view.code != null) { lines = String(view.code).split("\n"); first = Number(view.codeStart) || 1; }
     else if (f) { lines = String(f.content || "").split("\n"); first = 1; added = new Set(f.added || []); }
-    else { say("sys", "Can't show " + view.path + ": it isn't loaded."); return false; }
+    else { say("sys", "Can't show " + view.path + (isTour(S.pr) ? ": it isn't loaded yet. Click it in the file list to have Claude Code load it." : ": it isn't loaded.")); return false; }
     S.view = { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
     S.viewLines = lines; S.viewFirst = first; S.viewAdded = added; S.seen = null;
     $("path").textContent = S.view.path + ":" + S.view.start + "–" + S.view.end;
     const canPreview = !!f && isMd(f.path) && f.status !== "removed";
-    $("mdMode").hidden = !canPreview; $("chNav").hidden = !f;
+    $("mdMode").hidden = !canPreview; $("chNav").hidden = !f || isTour(S.pr);
     $("mdPreview").setAttribute("aria-pressed", String(!S.mdCode)); $("mdCode").setAttribute("aria-pressed", String(S.mdCode));
     const box = $("code"); box.textContent = ""; box.classList.toggle("md", canPreview && !S.mdCode);
     if (canPreview && !S.mdCode) { renderMd(f); trackSeen(); savePosition(); markActive(); return true; }
@@ -659,15 +684,27 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   $("mdCode").onclick = () => setMdCode(true);
 
   // ---------- file tree ----------
-  const closedDirs = new Set(); // dirs the viewer collapsed, kept across re-renders
+  const closedDirs = new Set(), openDirs = new Set(); // dirs the viewer collapsed or opened, kept across re-renders
+  async function loadFile(path) {
+    const k = S.key + " " + path;
+    if (S.requested[k] && Date.now() - S.requested[k] < 3 * 60000) { say("sys", "Claude Code is already loading " + path + "."); return; }
+    if (await toClaudeCode("[Review Room] Load file " + path + " into tour " + S.key + "." + forSession(), true)) {
+      S.requested[k] = Date.now(); S.openWhenLoaded = path;
+      say("sys", "Asked Claude Code to load " + path + ". It opens here when it arrives."); setStatus("Loading " + path.split("/").pop());
+    }
+  }
   function renderTree() {
     const q = $("fileFilter").value.trim().toLowerCase();
-    const files = Object.values(S.files).filter((f) => !q || f.path.toLowerCase().includes(q)).sort((a, b) => a.path.localeCompare(b.path));
-    $("fileCount").textContent = Object.keys(S.files).length || "";
-    const root = { dirs: {}, files: [] };
+    const tour = isTour(S.pr), have = new Set(Object.values(S.files).map((f) => f.path));
+    // A tour lists the whole repository: the files not loaded yet are grey, and a click asks Claude Code for one.
+    const all = Object.values(S.files).concat(tour ? S.tree.filter((p) => !have.has(p)).map((p) => ({ path: p, off: true })) : []);
+    const files = all.filter((f) => !q || f.path.toLowerCase().includes(q)).sort((a, b) => a.path.localeCompare(b.path));
+    $("filesTitle").textContent = tour ? "Files" : "Files changed";
+    $("fileCount").textContent = tour ? (have.size + " of " + (S.tree.length || have.size) + " loaded") : Object.keys(S.files).length || "";
+    const root = { dirs: {}, files: [], n: 0 };
     for (const f of files) {
       const parts = f.path.split("/"); let node = root;
-      for (const p of parts.slice(0, -1)) node = node.dirs[p] = node.dirs[p] || { dirs: {}, files: [] };
+      for (const p of parts.slice(0, -1)) { node = node.dirs[p] = node.dirs[p] || { dirs: {}, files: [], n: 0 }; if (!f.off) node.n++; }
       node.files.push(f);
     }
     const box = $("tree"); box.textContent = "";
@@ -677,19 +714,20 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         let full = prefix + name;
         // Like GitHub: fold a chain of single-folder dirs into one row.
         while (!sub.files.length && Object.keys(sub.dirs).length === 1) { const [n, s] = Object.entries(sub.dirs)[0]; name += "/" + n; full += "/" + n; sub = s; }
-        const det = document.createElement("details"); det.open = q ? true : !closedDirs.has(full);
-        det.addEventListener("toggle", () => { if (!q) det.open ? closedDirs.delete(full) : closedDirs.add(full); });
+        // In a tour, folders without a loaded file start closed.
+        const det = document.createElement("details"); det.open = q ? true : openDirs.has(full) || (!closedDirs.has(full) && (!tour || sub.n > 0));
+        det.addEventListener("toggle", () => { if (!q) { (det.open ? closedDirs : openDirs).delete(full); (det.open ? openDirs : closedDirs).add(full); } });
         const sum = document.createElement("summary"); sum.textContent = name; sum.title = full;
         const kids = document.createElement("div");
         det.append(sum, kids); parent.append(det);
         build(sub, kids, full + "/");
       }
       for (const f of node.files) {
-        const b = document.createElement("button"); b.type = "button"; b.className = "file"; b.dataset.path = f.path; b.title = f.path;
+        const b = document.createElement("button"); b.type = "button"; b.className = "file" + (f.off ? " off" : ""); b.dataset.path = f.path; b.title = f.off ? f.path + ": not loaded. Click to have Claude Code load it" : f.path;
         const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = f.path.split("/").pop();
         const ct = document.createElement("span"); ct.className = "ct"; ct.textContent = (f.added || []).length ? "+" + f.added.length : f.status === "removed" ? "deleted" : "";
         b.append(nm, ct);
-        b.onclick = () => { const first = (f.added || [])[0] || 1; show({ path: f.path, start: first, end: first }); };
+        b.onclick = f.off ? () => loadFile(f.path) : () => { const first = (f.added || [])[0] || 1; show({ path: f.path, start: first, end: first }); };
         parent.append(b);
       }
     };
@@ -759,17 +797,21 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     $("stopNum").textContent = "Stop " + (i + 1) + " of " + S.steps.length;
     $("play").textContent = "Repeat stop";
     show(st);
-    if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + " " + st.start + "-" + st.end + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : "End of tour. Ask anything")); }
+    if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + " " + st.start + "-" + st.end + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : isTour(S.pr) && S.notes.some((n) => n.pr === S.key) ? "End of tour. Your notes are below: ask Claude Code what to do with them" : "End of tour. Ask anything")); }
   }
 
   // ---------- answering ----------
   function context() {
     const parts = [];
-    if (S.pr) parts.push("Pull request: " + S.pr.repo + "#" + S.pr.number + " — " + S.pr.title + "\n" + (S.pr.summary || ""));
+    const tour = isTour(S.pr);
+    if (tour) parts.push("Repository tour of " + S.pr.repo + " at " + (S.pr.ref || "") + " (commit " + String(S.pr.sha || "").slice(0, 7) + ") — " + (S.pr.title || "")
+      + (S.pr.prompt ? "\nThe user asked for: " + S.pr.prompt : "") + "\n" + (S.pr.summary || "")
+      + "\nOnly some of its " + (S.tree.length || "") + " files are loaded; the user can click any other in the file list to load it.");
+    else if (S.pr) parts.push("Pull request: " + S.pr.repo + "#" + S.pr.number + " — " + S.pr.title + "\n" + (S.pr.summary || ""));
     let budget = 150000;
     const left = [];
-    for (const f of Object.values(S.files)) { const p = "\n--- diff of " + f.path + " ---\n" + (f.patch || ""); if (p.length > budget) { left.push(f.path); continue; } budget -= p.length; parts.push(p); }
-    if (left.length) parts.push("\n(Diffs left out for size, so you have not seen them: " + left.join(", ") + ")");
+    for (const f of Object.values(S.files)) { const p = tour ? "\n--- " + f.path + " ---\n" + (f.content || "") : "\n--- diff of " + f.path + " ---\n" + (f.patch || ""); if (p.length > budget) { left.push(f.path); continue; } budget -= p.length; parts.push(p); }
+    if (left.length) parts.push("\n(" + (tour ? "Files" : "Diffs") + " left out for size, so you have not seen them: " + left.join(", ") + ")");
     if (S.steps.length) parts.push("\nTour stops:\n" + S.steps.map((s, i) => (i + 1) + ". " + s.path + " " + s.start + "-" + s.end).join("\n"));
     if (S.view) {
       const f = fileByPath(S.view.path);
@@ -777,7 +819,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const a = seen.start, b = Math.min(seen.end, a + 150); // what's visible, capped
       const body = S.viewLines.slice(a - S.viewFirst, b - S.viewFirst + 1)
         .map((t, i) => String(a + i).padStart(4) + (S.viewAdded.has(a + i) ? " +" : "  ") + " " + t).join("\n");
-      const about = f ? (f.status || "modified") + " in this PR, " + (f.added || []).length + " added lines" : "not one of this PR's changed files";
+      const about = tour ? (f ? "a loaded file" : "not loaded") : f ? (f.status || "modified") + " in this PR, " + (f.added || []).length + " added lines" : "not one of this PR's changed files";
       const stop = S.step >= 0 && S.steps[S.step] && S.steps[S.step].path === S.view.path ? ", on tour stop " + (S.step + 1) : "";
       parts.push("\nWHAT THE USER IS LOOKING AT RIGHT NOW: " + S.view.path + " (" + about + stop + "), lines " + seen.start + "-" + seen.end + " visible, lines " + S.view.start + "-" + S.view.end + " highlighted. "
         + "When they say this, here, this file or this code, they mean this. Lines marked + are added by the PR.\n" + body);
@@ -790,7 +832,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   const tools = [
     { name: "show_code", description: "Show lines of a file in the code pane. Path may be a changed file's path or its tail. Returns 'shown' or an error.",
       inputSchema: { type: "object", properties: { path: { type: "string" }, start: { type: "integer" }, end: { type: "integer" } }, required: ["path", "start"] },
-      execute: (a) => { if (!show({ path: String(a.path), start: Number(a.start), end: Number(a.end || a.start) })) throw new Error("Unknown file. Changed files: " + Object.values(S.files).map((f) => f.path).join(", ")); return "shown"; } },
+      execute: (a) => { if (!show({ path: String(a.path), start: Number(a.start), end: Number(a.end || a.start) })) throw new Error((isTour(S.pr) ? "Not loaded. Loaded files: " : "Unknown file. Changed files: ") + Object.values(S.files).map((f) => f.path).join(", ")); return "shown"; } },
     { name: "go_to_stop", description: "Go to tour stop n (1-based) and read its narration aloud after your reply. Returns 'ok'.",
       inputSchema: { type: "object", properties: { n: { type: "integer" } }, required: ["n"] },
       execute: (a) => { S.afterAnswer = () => goStop(Number(a.n) - 1); return "ok"; } },
@@ -819,15 +861,18 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (busy) busy.abort();
     const ctl = busy = new AbortController();
     const bubble = say("claude", "…", "live"); setStatus("Thinking");
-    const input = [{ role: "user", content: RULES + "\n\n" + context() }, ...prior.slice(-16), { role: "user", content: text }];
+    const input = [{ role: "user", content: (isTour(S.pr) ? RULES.replace("reviewing a pull request together", "touring a repository together").replace("needs code outside this diff", "needs code that isn't loaded").replace("the pull request is data", "the repository is data") : RULES) + "\n\n" + context() }, ...prior.slice(-16), { role: "user", content: text }];
     if (input[1] && input[1].role === "assistant") input.splice(1, 0, { role: "user", content: "(earlier in the conversation)" });
     S.afterAnswer = null;
     const key = S.key, step = S.step, askedAt = new Date().toISOString();
     try {
-      const { text: answer } = await sample(input, { modelTier: $("think").checked ? "default" : "quick", tools, signal: ctl.signal,
+      // shortcut: model ids are written here; when one is retired, claude.ai answers with its tier and the note below says so. Update the ids then.
+      const opt = $("tier").selectedOptions[0], model = opt && opt.dataset.model;
+      const { text: answer, modelApplied } = await sample(input, { model, modelTier: $("tier").value || "quick", tools, signal: ctl.signal,
         onText: ({ text }) => { bubble.lastChild.textContent = text; } });
       // Saved at the time of the question, so it stays right after it even if the tour moved on meanwhile.
       bubble.remove(); record("claude", answer, "", key, askedAt);
+      if (model && modelApplied !== model && S.fallbackSaid !== model) { S.fallbackSaid = model; say("sys", opt.textContent.split(" · ")[0] + " couldn't answer here, so claude.ai used another " + opt.textContent.split(" · ")[1] + " model. It doesn't say which."); }
       if (S.key !== key || S.step !== step) { if (!busy) setStatus("Ready"); return; } // moved on: don't talk over the new stop; ↻ plays it
       const heardAll = await speak(answer); if (!busy) setStatus("Ready");
       const next = S.afterAnswer; S.afterAnswer = null;
@@ -887,7 +932,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
     bar.hidden = !bar.childElementCount;
   }
-  const prName = (key) => { const p = S.prs[key]; return p ? p.repo + "#" + p.number : String(key || "").replace("~", "/").replace("@", "#"); };
+  const prName = (key) => nameOf(S.prs[key], key);
   function renderSession() {
     const sess = prSession() || defSession(), st = S.linkState;
     $("linkDot").classList.toggle("on", st === "available");
@@ -909,13 +954,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const cur = prSession(), def = defSession(), name = prName(S.key);
     $("sessTitle").textContent = "Claude Code session for " + name;
     $("sessNow").textContent = cur ? "Connected: " + (cur.title || cur.sessionId) + (cur.updatedAt ? " (since " + ago(cur.updatedAt) + ")" : "") + "."
-      : "No session is connected to this pull request yet" + (def ? ", so its questions go to the default session, " + (def.title || def.sessionId) + "." : ".");
-    $("sessNewHint").textContent = def ? "The default session, " + (def.title || def.sessionId) + ", starts it and hands this pull request over. The page then shows the new session here." : "No default session is linked. Open the Review Room from a Claude Code session first.";
+      : "No session is connected to this " + thing() + " yet" + (def ? ", so its questions go to the default session, " + (def.title || def.sessionId) + "." : ".");
+    $("sessNewHint").textContent = def ? "The default session, " + (def.title || def.sessionId) + ", starts it and hands this " + thing() + " over. The page then shows the new session here." : "No default session is linked. Open the Review Room from a Claude Code session first.";
     $("sessNew").disabled = !def;
-    $("sessCmd").value = "Connect this session to the Review Room for pull request " + name + ".";
+    $("sessCmd").value = "Connect this session to the Review Room for " + what() + ".";
     const showDef = def && (!cur || cur.sessionId !== def.sessionId);
     $("sessDefWrap").hidden = !showDef;
-    if (showDef) $("sessDefault").textContent = "Use the default session, " + (def.title || def.sessionId) + ", for this pull request";
+    if (showDef) $("sessDefault").textContent = "Use the default session, " + (def.title || def.sessionId) + ", for this " + thing();
   }
   $("sessChange").onclick = () => { if (!S.key) return; renderSessDlg(); sessDlg.showModal(); };
   $("sessClose").onclick = () => sessDlg.close();
@@ -928,7 +973,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   };
   $("sessNew").onclick = async () => {
     const name = prName(S.key);
-    const sent = await toClaudeCode("[Review Room] Start a new Claude Code session for pull request " + name + " and hand the pull request over to it." + forDefault(), true);
+    const sent = await toClaudeCode("[Review Room] Start a new Claude Code session for " + what() + " and hand the " + thing() + " over to it." + forDefault(), true);
     if (sent) { sessDlg.close(); say("sys", "Asked the default session to start a new session for " + name + "."); setStatus("Starting a session for " + name); }
   };
   $("sessDefault").onclick = async () => {
@@ -939,7 +984,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   async function askDeep(question, fromGesture) {
     const v = S.seen || S.view;
     const where = S.view ? " Looking at " + S.view.path + ":" + v.start + "-" + v.end + "." : "";
-    const pr = S.pr ? " PR " + S.pr.repo + "#" + S.pr.number + "." : "";
+    const pr = isTour(S.pr) ? " Tour " + S.key + " (" + S.pr.repo + " at " + String(S.pr.sha || "").slice(0, 7) + ")." : S.pr ? " PR " + S.pr.repo + "#" + S.pr.number + "." : "";
     // A question the quick model prepared may already carry the prefix; send it once.
     const text = "[Review Room] " + String(question).replace(/^(\s*\[Review Room\]\s*)+/i, "") + pr + where + forSession();
     S.pendingDeep = question;
@@ -959,9 +1004,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   function renderMenu() {
     const sel = $("prMenu"); sel.textContent = "";
     const list = Object.entries(S.prs).sort((a, b) => String(b[1].loadedAt || "").localeCompare(String(a[1].loadedAt || "")));
-    if (!list.length) sel.append(new Option("No pull request loaded", ""));
-    for (const [k, p] of list) sel.append(new Option(String(p.repo || "").split("/").pop() + "#" + p.number + " · " + (p.title || "") + (p.state === "merged" || p.state === "closed" ? " (" + p.state + ")" : ""), k));
-    sel.append(new Option("+ Open another PR…", OPEN));
+    if (!list.length) sel.append(new Option("Nothing loaded", ""));
+    for (const [k, p] of list) sel.append(new Option(String(p.repo || "").split("/").pop() + (isTour(p) ? " · tour " + p.slug : "#" + p.number) + " · " + (p.title || "") + (p.state === "merged" || p.state === "closed" ? " (" + p.state + ")" : ""), k));
+    sel.append(new Option("+ Open a PR or tour a repository…", OPEN));
     sel.value = S.key || "";
   }
   function switchTo(key) {
@@ -999,7 +1044,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   $("openForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const pr = parsePr($("openInput").value);
-    if (!pr) { say("sys", "Couldn't read that. Use a PR link, owner/repo#123, or a number."); return; }
+    if (!pr) {
+      // owner/repo or a repository link: show the tour form for it.
+      const m = $("openInput").value.trim().match(/^(?:https:\/\/github\.com\/)?([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/);
+      if (!m) { say("sys", "Couldn't read that. Use a PR link, owner/repo#123, a number, or owner/repo for a tour."); return; }
+      $("openInput").value = ""; S.tourRepo = m[1]; renderPicker(); $("tourPrompt").focus(); return;
+    }
     $("openInput").value = ""; openPr(pr);
   });
 
@@ -1051,7 +1101,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const li = el("li", "repo" + (r.name === S.pickRepo ? " on" : ""));
       const b = el("button", "pick"); b.type = "button"; b.title = r.error ? r.name + ": " + r.error : r.name;
       b.append(el("span", "nm", r.name), el("span", "ct", r.error ? "!" : String((r.prs || []).length)));
-      b.onclick = () => { S.pickRepo = r.name; try { localStorage.setItem("rr-repo", r.name); } catch {} renderPicker(); };
+      b.onclick = () => { S.pickRepo = r.name; S.tourRepo = null; try { localStorage.setItem("rr-repo", r.name); } catch {} renderPicker(); };
       const pinned = pins.has(r.name.toLowerCase());
       const star = el("button", "star", pinned ? "★" : "☆"); star.type = "button";
       star.setAttribute("aria-pressed", String(pinned)); star.title = pinned ? "Unpin" : "Pin, so it stays in this list";
@@ -1060,6 +1110,20 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       li.append(b, star); ul.append(li);
     }
     const repo = repos.find((r) => r.name === S.pickRepo);
+    // A repository typed into the box below, or else the one picked in the list.
+    const tourName = S.tourRepo || (repo && repo.name); S.tourFor = tourName;
+    $("tourForm").hidden = !tourName;
+    if (tourName) {
+      $("tourTitle").textContent = "Tour " + tourName;
+      const tl = $("tourList"); tl.textContent = "";
+      const tours = Object.entries(S.prs).filter(([, p]) => isTour(p) && same(p.repo, tourName)).sort((a, b) => String(b[1].loadedAt || "").localeCompare(String(a[1].loadedAt || "")));
+      for (const [k, p] of tours) {
+        const b = el("button", "prrow"); b.type = "button"; b.title = p.prompt || p.title || p.slug;
+        b.append(el("span", "no", p.slug), el("span", "tt", p.title || ""), el("span", "mt", [p.prompt ? "“" + p.prompt + "”" : "", p.ref, ago(p.loadedAt), p.follow ? "kept current" : ""].filter(Boolean).join(" · ")));
+        b.onclick = () => { closePicker(); switchTo(k); };
+        const li = el("li"); li.append(b); tl.append(li);
+      }
+    }
     $("prsTitle").textContent = repo ? "Open pull requests in " + repo.name : "Open pull requests";
     const q = $("prFilter").value.trim().toLowerCase().replace(/^#/, "");
     const list = $("prList"); list.textContent = "";
@@ -1070,6 +1134,16 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     prs.forEach((p) => list.append(prRow(p, false)));
   }
   $("prFilter").addEventListener("input", renderPicker);
+  // A tour of the picked repository: Claude Code explores it, loads the files the tour needs, and writes the stops.
+  $("tourForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const repo = S.tourFor; if (!repo) return;
+    const prompt = $("tourPrompt").value.trim(), ref = $("tourRef").value.trim(), k = ["tour", repo, ref, prompt].join(" ");
+    if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) { say("sys", "Claude Code is already preparing that tour. The page switches to it when it's ready."); return; }
+    const sent = await toClaudeCode("[Review Room] Tour repository " + repo + (ref ? " on branch " + ref : " on its default branch") + (prompt ? ". The user asked for: “" + prompt + "”" : "") + "."
+      + ($("tourFollow").checked ? " Keep it current with new commits." : "") + ($("newSess").checked ? " Start a new Claude Code session for it and hand the tour over to that session." : "") + forDefault(), true);
+    if (sent) { S.requested[k] = Date.now(); $("tourPrompt").value = ""; closePicker(); say("sys", "Asked Claude Code for a tour of " + repo + ". The page switches to it when it's ready."); setStatus("Preparing a tour of " + repo); }
+  });
   async function refreshLists(why) {
     const sent = await toClaudeCode("[Review Room] Refresh the pull request lists" + (why ? " (" + why + ")" : "") + "." + forDefault(), true);
     if (sent) { S.refreshing = true; renderPicker(); }
@@ -1103,8 +1177,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   function renderNotes() {
     const ul = $("notes"); ul.textContent = "";
     const mine = S.notes.filter((n) => n.pr === prKey());
+    $("notesTitle").textContent = isTour(S.pr) ? "Notes" : "Review notes";
     if (!mine.length) { const li = document.createElement("li"); li.style.cssText = "list-style:none;margin-left:-18px;color:var(--muted)"; li.textContent = "Say “note that…” to add one."; ul.append(li); return; }
     for (const n of mine) { const li = document.createElement("li"); const c = document.createElement("code"); c.textContent = (n.path.split("/").pop() || "") + ":" + n.line + " "; li.append(c, document.createTextNode(n.text + (n.posted ? " (posted)" : ""))); ul.append(li); }
+    // A tour has no pull request to post them to: Claude Code lists them and asks what to do with them.
+    if (isTour(S.pr)) { const b = el("button", "btn", "What should I do with these?"); b.type = "button";
+      b.onclick = () => toClaudeCode("[Review Room] I took " + mine.length + " notes on tour " + S.key + ". Remind me of them and ask me what to do with them." + forSession(), true);
+      ul.append(b); }
   }
 
   // ---------- speech in ----------
@@ -1179,13 +1258,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   });
   try { S.pickRepo = localStorage.getItem("rr-repo"); $("newSess").checked = localStorage.getItem("rr-newsess") !== "0"; } catch { $("newSess").checked = true; }
   $("newSess").onchange = () => { try { localStorage.setItem("rr-newsess", $("newSess").checked ? "1" : "0"); } catch {} };
-  try { $("lang").value = localStorage.getItem("rr-lang") || ""; $("think").checked = localStorage.getItem("rr-think") === "1"; } catch {}
+  try { $("lang").value = localStorage.getItem("rr-lang") || ""; $("tier").value = localStorage.getItem("rr-tier") || "quick"; } catch {}
+  $("tier").onchange = () => { try { localStorage.setItem("rr-tier", $("tier").value); } catch {} };
   $("lang").onchange = () => { try { localStorage.setItem("rr-lang", $("lang").value); } catch {} };
-  $("think").onchange = () => { try { localStorage.setItem("rr-think", $("think").checked ? "1" : "0"); } catch {} };
 
   // ---------- data from Claude Code ----------
   // Picks the PR to show: the one state/current names, else the latest loaded.
-  let unsubFiles = null;
+  let unsubFiles = null, unsubTree = null;
   function applyCurrent() {
     const keys = Object.keys(S.prs).sort((a, b) => String(S.prs[b].loadedAt || "").localeCompare(String(S.prs[a].loadedAt || "")));
     const key = S.wantKey && S.prs[S.wantKey] ? S.wantKey : keys[0] || null;
@@ -1193,15 +1272,21 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       hush(); S.afterAnswer = null; S.pendingDeep = null; $("deep").hidden = true;
       S.key = key; S.files = {}; S.view = null; S.step = -1;
       if (unsubFiles) unsubFiles();
-      unsubFiles = null;
+      if (unsubTree) unsubTree();
+      unsubFiles = unsubTree = null; S.tree = []; S.openWhenLoaded = null;
       const box = $("code"); box.textContent = "";
-      const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading the pull request…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
+      const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
       $("path").textContent = "No code on screen"; $("stopNum").textContent = ""; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true;
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData();
         // A reload with new commits: redraw what's on screen from the new files, where it was scrolled to.
-        if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; } },
-        (e) => say("sys", "Couldn't load the pull request's files (" + (e && e.code) + "). Reload the page."));
+        if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; }
+        // A file the user asked for in a tour: open it when it arrives.
+        const want = S.openWhenLoaded && Object.values(S.files).find((f) => f.path === S.openWhenLoaded);
+        if (want) { S.openWhenLoaded = null; show({ path: want.path, start: 1, end: 1 }); setStatus("Ready"); } },
+        (e) => say("sys", "Couldn't load the files (" + (e && e.code) + "). Reload the page."));
+      if (key && db && isTour(S.prs[key])) unsubTree = db.collection("prs/" + key + "/tree").onSnapshot((q) => { S.tree = q.docs.flatMap((d) => (d.data().paths || []).map((e) => e[0])); renderTree(); },
+        (e) => say("sys", "Couldn't load the repository's file list (" + (e && e.code) + "). Reload the page."));
     }
     if (!key && S.prsReady && !S.view) { const box = $("code"); box.textContent = ""; box.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No pull request loaded. Pick one from the menu above." })); }
     S.pr = key ? S.prs[key] : null;
@@ -1214,7 +1299,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   const tourOld = (p) => !!(p && p.sha && p.tourSha && p.sha !== p.tourSha);
   function onData() {
     followConvo();
-    if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
+    if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = isTour(S.pr) ? S.pr.repo + " @ " + (S.pr.ref || "") + " " + String(S.pr.sha || "").slice(0, 7) : S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
       const st = $("prState"), name = { open: "Open", merged: "Merged", closed: "Closed" }[S.pr.state];
       st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || "";
       $("tourOld").hidden = !tourOld(S.pr); }
@@ -1223,6 +1308,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   async function boot() {
     [db, sample, tts, dict, comments] = await Promise.all(["db", "sample", "tts", "dictation", "comments"].map((n) => claude.use(n).catch(() => null)));
+    // Offer only the tiers this view accepts; quick answers off: no picker.
+    if (!sample) $("tier").closest("label").hidden = true;
+    else sample.limits().then((l) => { if (l && l.modelTiers) [...$("tier").options].forEach((o) => { o.hidden = !l.modelTiers.includes(o.value); }); if ($("tier").selectedOptions[0]?.hidden) $("tier").value = "quick"; }).catch(() => {});
     if (!dict) $("mic").title = "Dictation isn't available in this view: type instead";
     else wireDictation();
     if (tts) tts.onState(({ state, reason }) => {
@@ -1250,7 +1338,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const was = S.key && S.prs[S.key] && S.prs[S.key].sha;
       clearTimeout(t); S.prsReady = true; S.prs = {}; q.docs.forEach((d) => { S.prs[d.id] = d.data(); }); applyCurrent();
       const p = S.key && S.prs[S.key];
-      if (was && p && p.sha && p.sha !== was) say("sys", "This pull request was updated to commit " + String(p.sha).slice(0, 7) + ". The code on screen is the new version."
+      if (was && p && p.sha && p.sha !== was) say("sys", (isTour(p) ? "This tour was updated to commit " : "This pull request was updated to commit ") + String(p.sha).slice(0, 7) + ". The code on screen is the new version."
         + (tourOld(p) ? " The tour was written for an older commit, so some stops may not match." : ""));
     },
       (e) => say("sys", "Couldn't load the list of pull requests (" + (e && e.code) + "). Reload the page."));
@@ -1282,7 +1370,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const f = s.exists ? s.data() : {}; const ts = String(f.ts || "");
       const first = S.focusTs === null; if (ts === S.focusTs) return; S.focusTs = ts;
       if (first || !s.exists) return; // what was there before this page opened
-      if (f.pr && f.pr !== S.key) { say("sys", "Claude Code answered about another pull request (" + f.pr.replace("~", "/").replace("@", "#") + "). Switch to it in the menu to see it."); setStatus("Ready"); return; }
+      if (f.pr && f.pr !== S.key) { say("sys", "Claude Code answered about " + prName(f.pr) + ", which isn't on screen. Switch to it in the menu to see it."); setStatus("Ready"); return; }
       if (f.path) show(f);
       // Claude Code writes its answer into the PR's conversation itself, so every open tab doesn't save a copy.
       if (f.say) speak(f.say).then(() => { if (!busy) setStatus("Ready"); });
