@@ -118,7 +118,8 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .code { position: relative; flex: 1; overflow: auto; font: 13px/1.6 var(--mono); padding-block: 6px; }
 /* One column as wide as the longest line, so line colours reach past the visible width when scrolled sideways. */
 .lines { width: max-content; min-width: 100%; }
-.ln .wd { background: var(--added-word); }
+.ln .wd, .mdu .wd { background: var(--added-word); }
+.mdu .c-mod { background: var(--mod); }
 .ln { display: grid; grid-template-columns: 4px 3.5em 1fr; white-space: pre; }
 .ln .mk { background: transparent; }
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
@@ -556,13 +557,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       }
     }
   }
+  // The text of each cell of a Markdown table row, as the preview shows it.
+  function cellTexts(row) {
+    const d = document.createElement("div");
+    return row.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/)
+      .map((c) => { d.innerHTML = clean(window.marked.parseInline(c.trim())); return d.textContent; });
+  }
   function renderMd(f) {
     const box = $("code");
     const src = String(f.content || "");
     if (!window.marked) { box.textContent = "The Markdown preview couldn't load. Switch to Code."; return; }
     const blocks = mdBlocks(src), whole = f.status === "added";
     const srcLines = src.split("\n");
-    const { kind, cuts } = diffMarks(f);
+    const { kind, cuts, pair } = diffMarks(f);
     const cutAt = new Map(); // block index -> show a removal marker before it (blocks.length: after the last)
     for (const c of cuts) {
       const inside = blocks.find((b) => b.line <= c && c < b.end);
@@ -576,6 +583,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       // All its lines new: new. Any rewritten line, or new lines mixed with old ones: changed.
       { let nw = 0, old = 0; for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod") { st = "mod"; break; } if (k === "new") nw++; else if (srcLines[n - 1] && srcLines[n - 1].trim()) old++; }
         if (!st && nw) st = old ? "mod" : "new"; }
+      if (b.type === "table" && st === "mod") st = ""; // a table shows its changes on its rows and cells, not as one block
       if (b.cut) st = "mod";
       const hit = b.line <= v.end && b.end >= v.start;
       return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
@@ -587,7 +595,20 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     box.querySelectorAll(".mdu.t-table, .mdu.t-code").forEach((u) => {
       const b = blocks.find((x) => x.line === Number(u.dataset.line)); if (!b) return;
       const at = (n, el) => { const k = kind.get(n); if (k) el.classList.add("r-" + k); };
-      if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => at(b.line + (i === 0 ? 0 : i + 1), tr)); // row 0 is the header, then the --- line
+      // A rewritten row: colour only the cells that changed, with the changed words marked as in the code view.
+      const markRow = (n, tr) => {
+        const old = kind.get(n) === "mod" ? pair.get(n) : null;
+        if (kind.get(n)) tr.closest(".mdu").classList.add("has-chg"); // so ↑ Prev / ↓ Next stop at the table
+        if (old == null) return at(n, tr);
+        const was = cellTexts(old);
+        tr.querySelectorAll("th, td").forEach((td, j) => {
+          const now = td.textContent;
+          if (was[j] === now) return;
+          td.classList.add(was[j] == null ? "r-new" : "c-mod");
+          if (was[j] != null) markRanges(td, changedRanges(was[j], now));
+        });
+      };
+      if (b.type === "table") u.querySelectorAll("tr").forEach((tr, i) => markRow(b.line + (i === 0 ? 0 : i + 1), tr)); // row 0 is the header, then the --- line
       else { const code = u.querySelector("pre code"); if (!code) return;
         const first = b.line + (b.fenced ? 1 : 0), lines = code.textContent.replace(/\n$/, "").split("\n");
         code.textContent = ""; lines.forEach((t, i) => { const sp = document.createElement("span"); sp.className = "cl"; sp.textContent = t + "\n"; at(first + i, sp); code.append(sp); }); }
@@ -600,7 +621,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   // ---------- previous / next change ----------
   // A change is a run of changed lines (or Markdown blocks, or a "removed" marker) in the code pane.
-  const CHANGED = ".ln.add, .ln.chg, .mdu.new, .mdu.mod, .md-cut";
+  const CHANGED = ".ln.add, .ln.chg, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
   let curChange = null, jumpTop = -1; // the change last jumped to, while the pane hasn't been scrolled since
   function goChange(dir) {
     const box = $("code");
