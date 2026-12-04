@@ -128,7 +128,32 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .pane-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); min-width: 0; }
 .path { font-family: var(--mono); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .tourold { font-size: 12px; font-weight: 600; color: var(--mod-mark); white-space: nowrap; }
-.stopnum { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stopnum { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 2px 6px; border-radius: 6px; }
+.stopnum.has-toc { cursor: pointer; border: 1px solid var(--line); }
+.stopnum.has-toc::after { content: " ▾"; }
+/* Table of contents of a tour: the Tour tab, the stop counter's menu, and the timeline share one list. */
+.toc { font-size: 13px; padding: 4px; }
+.toc .ch { padding: 10px 8px 2px; font-size: 12px; font-weight: 600; display: flex; gap: 8px; }
+.toc .ch .ct { margin-left: auto; color: var(--muted); font: 11px var(--mono); }
+.toc .it { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 0 6px; width: 100%; text-align: left; border: 0; background: none; padding: 5px 8px; border-radius: 6px; color: inherit; }
+.toc .it .n { color: var(--muted); font: 12px var(--mono); text-align: right; padding-top: 1px; }
+.toc .it .w { grid-column: 2; color: var(--muted); font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc .it:hover { background: var(--you); }
+.toc .it.done .t { color: var(--muted); }
+.toc .it.on { background: var(--accent-soft); font-weight: 600; }
+.tocpop { position: fixed; z-index: 40; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+.ptabs { display: flex; gap: 2px; }
+.ptabs button { border: 0; background: none; color: var(--muted); padding: 2px 8px; border-bottom: 2px solid transparent; font: inherit; }
+.ptabs button[aria-selected="true"] { color: inherit; font-weight: 600; border-color: var(--accent); }
+.tourtab { flex: 1; overflow: auto; }
+.navgrp { display: flex; flex-direction: column; gap: 4px; }
+.navbtns { display: flex; gap: 10px; }
+.tline { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.tline .cg { display: flex; gap: 2px; }
+.tline button { border: 0; padding: 0; height: 6px; width: 12px; border-radius: 3px; background: var(--line); cursor: pointer; }
+.tline button.done { background: var(--added-mark); opacity: .5; }
+.tline button.on { height: 14px; width: auto; min-width: 28px; max-width: 14ch; padding: 0 6px; background: var(--accent); color: #fff; font-size: 10px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; }
+.tline button:hover:not(.on) { background: var(--muted); }
 
 .code { position: relative; flex: 1; overflow: auto; font: 13px/1.6 var(--mono); padding-block: 6px; }
 /* One column as wide as the longest line, so line colours reach past the visible width when scrolled sideways. */
@@ -167,7 +192,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .mdu .bd p { margin: 0; }
 .mdu .bd code { font: 13px var(--mono); background: var(--you); border-radius: 4px; padding: 1px 4px; }
 .mdu .bd pre { background: var(--you); border-radius: 6px; padding: 8px 12px; overflow-x: auto; margin: 0; }
-.mdu .bd pre code { background: none; padding: 0; }
+.mdu .bd pre code { background: none; padding: 0; display: inline-block; min-width: 100%; } /* as wide as the longest line, so line highlights reach the end */
 .mdu .bd blockquote { margin: 0; padding: 0 12px; border-left: 3px solid var(--line); color: var(--muted); }
 .mdu .bd .tbl { overflow-x: auto; }
 .mdu .bd table { border-collapse: collapse; font-size: 14px; }
@@ -252,17 +277,18 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
   <section class="pane" aria-label="Code">
-    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><span class="stopnum" id="stopNum"></span><span class="tourold" id="tourOld" title="The pull request has commits the tour wasn't written for, so some stops may not match the code" hidden>Tour from an older commit</span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
+    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><button class="stopnum" id="stopNum" type="button" aria-haspopup="true" aria-expanded="false" disabled></button><span class="tourold" id="tourOld" title="The pull request has commits the tour wasn't written for, so some stops may not match the code" hidden>Tour from an older commit</span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
     <div class="code" id="code"><div class="empty">Loading…</div></div>
   </section>
   <section class="pane" id="talkPane" aria-label="Conversation">
     <div class="sizer" id="sizer" role="separator" aria-orientation="vertical" aria-label="Resize the conversation (← → while focused)" tabindex="0"></div>
-    <div class="pane-head">Conversation<button class="iconbtn" id="hideTalk" type="button" title="Hide the conversation (C)" aria-label="Hide the conversation" style="margin-left:auto">»</button></div>
+    <div class="pane-head"><span class="ptabs" role="tablist"><button type="button" role="tab" id="tabTalk" aria-selected="true">Conversation</button><button type="button" role="tab" id="tabTour" aria-selected="false" hidden>Tour</button></span><button class="iconbtn" id="hideTalk" type="button" title="Hide the conversation (C)" aria-label="Hide the conversation" style="margin-left:auto">»</button></div>
     <div class="talk" id="talk" aria-live="polite">
       <div class="msg sys">Press <kbd>Space</kbd> or the mic to talk. While Claude speaks, <kbd>Space</kbd> pauses and resumes, and <kbd>T</kbd> cuts in to talk. <kbd>←</kbd> <kbd>→</kbd> move between stops, <kbd>F</kbd> shows or hides the files, <kbd>C</kbd> the conversation, <kbd>[</kbd> <kbd>]</kbd> jump to the previous and next change, <kbd>Esc</kbd> stops speech.</div>
       <div class="stack" id="history"></div>
       <div class="stack" id="live"></div>
     </div>
+    <div class="tourtab toc" id="tourTab" role="tabpanel" hidden></div>
     <div class="notes"><h2 id="notesTitle">Review notes</h2><ul id="notes"><li class="sys" style="list-style:none;margin-left:-18px;color:var(--muted)">Say “note that…” to add one.</li></ul></div>
   </section>
 </main>
@@ -325,9 +351,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 <div class="bar">
   <button class="mic" id="mic" type="button" title="Talk (Space). While Claude speaks, T cuts in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micLabel">Talk</span></button>
   <span class="status" id="status">Ready</span>
+  <div class="navgrp"><div class="navbtns">
   <button class="btn" id="prev" type="button" title="Previous stop (←)" aria-label="Previous stop">←</button>
   <button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button>
   <button class="btn" id="next" type="button" title="Next stop (→)" aria-label="Next stop">→</button>
+  </div><div class="tline" id="tline" role="group" aria-label="Tour stops" hidden></div></div>
   <button class="btn" id="pause" type="button" title="Pause or resume speech (Space while Claude speaks)" disabled>Pause</button>
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
   <input class="say" id="say" type="text" placeholder="Or type a question and press Enter" autocomplete="off">
@@ -794,11 +822,78 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (!S.steps.length) { say("sys", "No tour loaded yet."); return; }
     i = Math.max(0, Math.min(S.steps.length - 1, i));
     S.step = i; const st = S.steps[i];
-    $("stopNum").textContent = "Stop " + (i + 1) + " of " + S.steps.length;
+    renderToc();
     $("play").textContent = "Repeat stop";
     show(st);
     if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + " " + st.start + "-" + st.end + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : isTour(S.pr) && S.notes.some((n) => n.pr === S.key) ? "End of tour. Your notes are below: ask Claude Code what to do with them" : "End of tour. Ask anything")); }
   }
+
+  // ---------- table of contents ----------
+  // A stop's `title` and `chapter` are written with the tour; older tours fall back to file:line, with no chapters.
+  const stopTitle = (st) => st.title || (String(st.path || "").split("/").pop() + ":" + st.start);
+  function chapters() { // consecutive stops with the same chapter
+    const out = [];
+    S.steps.forEach((st, i) => { const c = st.chapter || ""; if (!out.length || out[out.length - 1].name !== c) out.push({ name: c, idx: [] }); out[out.length - 1].idx.push(i); });
+    return out;
+  }
+  function tocList(box, onPick) {
+    box.textContent = "";
+    for (const ch of chapters()) {
+      if (ch.name) { const h = el("div", "ch"); h.append(el("span", "", ch.name), el("span", "ct", ch.idx.length + (ch.idx.length === 1 ? " stop" : " stops"))); box.append(h); }
+      for (const i of ch.idx) {
+        const st = S.steps[i], b = el("button", "it" + (i === S.step ? " on" : i < S.step ? " done" : "")); b.type = "button";
+        b.append(el("span", "n", String(i + 1)), el("span", "t", stopTitle(st)), el("span", "w", st.path + ":" + st.start + "–" + st.end));
+        if (i === S.step) b.setAttribute("aria-current", "step");
+        b.onclick = () => { if (onPick) onPick(); goStop(i); };
+        box.append(b);
+      }
+    }
+  }
+  function renderToc() {
+    const n = S.steps.length, cur = S.steps[S.step];
+    const sn = $("stopNum");
+    sn.textContent = !n ? "" : cur ? "Stop " + (S.step + 1) + " of " + n + " · " + stopTitle(cur) : n + " stops";
+    sn.disabled = !n; sn.classList.toggle("has-toc", !!n); sn.title = n ? "All the stops of the tour" : "";
+    $("tabTour").hidden = !n; $("tabTour").textContent = "Tour" + (n ? " · " + n : "");
+    if (!n && $("tabTour").getAttribute("aria-selected") === "true") setTab("talk");
+    if (!$("tourTab").hidden) { tocList($("tourTab")); const on = $("tourTab").querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest" }); }
+    if (tocPop) tocList(tocPop, closeTocPop);
+    const tl = $("tline"); tl.textContent = ""; tl.hidden = n < 2;
+    for (const ch of chapters()) {
+      const g = el("span", "cg");
+      for (const i of ch.idx) {
+        const st = S.steps[i], b = el("button", i === S.step ? "on" : i < S.step ? "done" : ""); b.type = "button";
+        b.title = (ch.name ? ch.name + " — " : "") + (i + 1) + ". " + stopTitle(st);
+        b.setAttribute("aria-label", "Stop " + (i + 1) + ": " + stopTitle(st));
+        if (i === S.step) { b.textContent = ch.name || String(i + 1); b.setAttribute("aria-current", "step"); }
+        b.onclick = () => goStop(i);
+        g.append(b);
+      }
+      tl.append(g);
+    }
+  }
+  function setTab(which) {
+    const tour = which === "tour";
+    $("tabTalk").setAttribute("aria-selected", String(!tour)); $("tabTour").setAttribute("aria-selected", String(tour));
+    $("talk").hidden = tour; $("tourTab").hidden = !tour;
+    try { localStorage.setItem("rr-tab", which); } catch {}
+    renderToc();
+  }
+  $("tabTalk").onclick = () => setTab("talk");
+  $("tabTour").onclick = () => setTab("tour");
+  let tocPop = null;
+  function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("stopNum").setAttribute("aria-expanded", "false"); } }
+  $("stopNum").onclick = (e) => {
+    e.stopPropagation();
+    if (tocPop) { closeTocPop(); return; }
+    const r = $("stopNum").getBoundingClientRect();
+    tocPop = el("div", "tocpop toc"); tocPop.setAttribute("role", "menu");
+    tocPop.style.top = r.bottom + 6 + "px"; tocPop.style.left = Math.max(16, Math.min(r.right, innerWidth - 16) - Math.min(360, innerWidth - 32)) + "px";
+    document.body.append(tocPop); tocList(tocPop, closeTocPop); $("stopNum").setAttribute("aria-expanded", "true");
+    const on = tocPop.querySelector(".on") || tocPop.querySelector(".it"); if (on) { on.scrollIntoView({ block: "nearest" }); on.focus(); }
+  };
+  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); });
+  document.addEventListener("keydown", (e) => { if (tocPop && e.key === "Escape") { closeTocPop(); $("stopNum").focus(); } }, true);
 
   // ---------- answering ----------
   function context() {
@@ -1277,7 +1372,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const box = $("code"); box.textContent = "";
       const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
-      $("path").textContent = "No code on screen"; $("stopNum").textContent = ""; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true;
+      $("path").textContent = "No code on screen"; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true;
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData();
         // A reload with new commits: redraw what's on screen from the new files, where it was scrolled to.
         if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; }
@@ -1291,6 +1386,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (!key && S.prsReady && !S.view) { const box = $("code"); box.textContent = ""; box.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No pull request loaded. Pick one from the menu above." })); }
     S.pr = key ? S.prs[key] : null;
     S.steps = (S.pr && S.pr.steps) || [];
+    renderToc();
     renderMenu(); onData(); renderSession(); renderHandovers();
     if (picker.open) renderPicker();
     // Nothing loaded yet: start on the picker, once per visit.
@@ -1304,7 +1400,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || "";
       $("tourOld").hidden = !tourOld(S.pr); }
     // Snapshots arrive in any order: wait until the first stop's file is here.
-    if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); $("stopNum").textContent = S.steps.length + " stops"; }
+    if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); }
   }
   async function boot() {
     [db, sample, tts, dict, comments] = await Promise.all(["db", "sample", "tts", "dictation", "comments"].map((n) => claude.use(n).catch(() => null)));

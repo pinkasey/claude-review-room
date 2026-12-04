@@ -78,7 +78,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 
 1. In a cloud session, attach the repository with `add_repo` first. If it answers `read_available` (a public repository), attach it again with `access: "push"`: `load_pr.py` needs its GitHub API.
 2. `python3 -I <root>/tools/load_pr.py OWNER/REPO NUMBER <scratch>/load`. It prints the key and the files. Tell the user every `NOTE` and `WARN` line it prints.
-3. Read the change: the patches, and the surrounding code where it matters. Then write the tour: 6 to 12 stops in reading order, each `{path, start, end, say}`.
+3. Read the change: the patches, and the surrounding code where it matters. Then write the tour: 6 to 12 stops in reading order, each `{path, start, end, say, title, chapter}`. `title` names the stop in a few words ("Loading a pull request"); `chapter` groups consecutive stops under a short heading ("Voice questions"), with 2 to 5 chapters in a tour. Both show in the page's table of contents; leave `chapter` out of a short tour.
    - `say` is spoken aloud. Write 2 to 5 short sentences: what this code does and what a reviewer should watch for. Use no markdown or code, and name identifiers plainly.
    - Line numbers are new-file line numbers. Check each range against the file's `content`.
    - Put real concerns in the stops, and say when you are not sure.
