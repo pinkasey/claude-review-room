@@ -332,7 +332,6 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
   <input class="say" id="say" type="text" placeholder="Or type a question and press Enter" autocomplete="off">
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
-  <label class="opt" title="Smarter answers, but slower"><input type="checkbox" id="think"> Think harder</label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
   <span class="ver" title="Review Room plugin version">v1.0.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
@@ -866,7 +865,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     S.afterAnswer = null;
     const key = S.key, step = S.step, askedAt = new Date().toISOString();
     try {
-      const { text: answer } = await sample(input, { modelTier: $("think").checked ? "default" : "quick", tools, signal: ctl.signal,
+      const { text: answer } = await sample(input, { modelTier: "quick", tools, signal: ctl.signal,
         onText: ({ text }) => { bubble.lastChild.textContent = text; } });
       // Saved at the time of the question, so it stays right after it even if the tour moved on meanwhile.
       bubble.remove(); record("claude", answer, "", key, askedAt);
@@ -1255,9 +1254,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   });
   try { S.pickRepo = localStorage.getItem("rr-repo"); $("newSess").checked = localStorage.getItem("rr-newsess") !== "0"; } catch { $("newSess").checked = true; }
   $("newSess").onchange = () => { try { localStorage.setItem("rr-newsess", $("newSess").checked ? "1" : "0"); } catch {} };
-  try { $("lang").value = localStorage.getItem("rr-lang") || ""; $("think").checked = localStorage.getItem("rr-think") === "1"; } catch {}
+  try { $("lang").value = localStorage.getItem("rr-lang") || ""; } catch {}
   $("lang").onchange = () => { try { localStorage.setItem("rr-lang", $("lang").value); } catch {} };
-  $("think").onchange = () => { try { localStorage.setItem("rr-think", $("think").checked ? "1" : "0"); } catch {} };
 
   // ---------- data from Claude Code ----------
   // Picks the PR to show: the one state/current names, else the latest loaded.
