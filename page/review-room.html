@@ -332,6 +332,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
   <input class="say" id="say" type="text" placeholder="Or type a question and press Enter" autocomplete="off">
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
+  <label class="opt" title="The model that answers quick questions on this page. Hard ones go to Claude Code either way">Model <select id="tier"><option value="quick">Fast</option><option value="default">Balanced</option><option value="complex">Most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
   <span class="ver" title="Review Room plugin version">v1.0.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
@@ -865,7 +866,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     S.afterAnswer = null;
     const key = S.key, step = S.step, askedAt = new Date().toISOString();
     try {
-      const { text: answer } = await sample(input, { modelTier: "quick", tools, signal: ctl.signal,
+      const { text: answer } = await sample(input, { modelTier: $("tier").value || "quick", tools, signal: ctl.signal,
         onText: ({ text }) => { bubble.lastChild.textContent = text; } });
       // Saved at the time of the question, so it stays right after it even if the tour moved on meanwhile.
       bubble.remove(); record("claude", answer, "", key, askedAt);
@@ -1254,7 +1255,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   });
   try { S.pickRepo = localStorage.getItem("rr-repo"); $("newSess").checked = localStorage.getItem("rr-newsess") !== "0"; } catch { $("newSess").checked = true; }
   $("newSess").onchange = () => { try { localStorage.setItem("rr-newsess", $("newSess").checked ? "1" : "0"); } catch {} };
-  try { $("lang").value = localStorage.getItem("rr-lang") || ""; } catch {}
+  try { $("lang").value = localStorage.getItem("rr-lang") || ""; $("tier").value = localStorage.getItem("rr-tier") || "quick"; } catch {}
+  $("tier").onchange = () => { try { localStorage.setItem("rr-tier", $("tier").value); } catch {} };
   $("lang").onchange = () => { try { localStorage.setItem("rr-lang", $("lang").value); } catch {} };
 
   // ---------- data from Claude Code ----------
@@ -1303,6 +1305,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   async function boot() {
     [db, sample, tts, dict, comments] = await Promise.all(["db", "sample", "tts", "dictation", "comments"].map((n) => claude.use(n).catch(() => null)));
+    // Offer only the tiers this view accepts; quick answers off: no picker.
+    if (!sample) $("tier").closest("label").hidden = true;
+    else sample.limits().then((l) => { if (l && l.modelTiers) [...$("tier").options].forEach((o) => { o.hidden = !l.modelTiers.includes(o.value); }); if ($("tier").selectedOptions[0]?.hidden) $("tier").value = "quick"; }).catch(() => {});
     if (!dict) $("mic").title = "Dictation isn't available in this view: type instead";
     else wireDictation();
     if (tts) tts.onState(({ state, reason }) => {
