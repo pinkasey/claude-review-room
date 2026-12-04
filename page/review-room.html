@@ -10,7 +10,7 @@
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
   --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc;
-  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --pt-mark: #2f5bd3;
+  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --pt-mark: #f2c200;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, "Courier New", monospace;
@@ -18,13 +18,13 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #7d9cf5;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
   --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #7d9cf5;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
 
@@ -132,8 +132,8 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .ln .tx { padding-right: 16px; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
-/* Blue means "Claude is pointing here"; green, orange and red always mean a change. */
-/* Pointing is a blue border around the range, so the change colours underneath stay visible. */
+/* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
+/* Pointing is a yellow border around the range, so the change colours underneath stay visible. */
 .ln.hl { --t: 0 0 transparent; --b: 0 0 transparent; box-shadow: inset 2px 0 var(--pt-mark), inset -2px 0 var(--pt-mark), inset 0 2px var(--t), inset 0 -2px var(--b); }
 .ln.hl-top { --t: var(--pt-mark); } .ln.hl-bot { --b: var(--pt-mark); }
 /* Markdown preview: one block per heading, paragraph, list item, table, code block or quote, with its source lines in a gutter.
