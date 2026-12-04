@@ -22,7 +22,7 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 - **One session per pull request:** the header shows the Claude Code session that works on the PR you're looking at. **Change** starts a new session for the PR, gives you a line to paste into a session you already have, or switches to the page's default session. When the picker's "Start a new Claude Code session for each pull request I open" is on (the default), each PR you pick gets its own session.
 - **A new session that gets stuck:** a session started for a PR can stop at a permission prompt with nobody watching. The session that started it checks on it every few minutes, and the page shows "The new session for … is waiting for you" with a link to open it.
 - **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block and colours that show what the PR did (see [Reading a Markdown preview](#reading-a-markdown-preview)). **Code** switches to the source view, and the choice holds while the page is open.
-- **Stays current:** when your Claude Code session pushes to the branch of a pull request you have open, it reloads the pull request in the page. A hook in the plugin reminds the session after each `git push`.
+- **Stays current:** when your Claude Code session pushes to the branch of a pull request you have open, it reloads the pull request in the page. A hook in the plugin reminds the session after each `git push`. Pushes by others are picked up when the session next checks the pull request: when you refresh the picker, ask a question about it, or GitHub reports activity on it. When new commits arrive while you're looking, the conversation says so, and the stop counter shows "Tour from an older commit" until Claude has checked the tour against them.
 - **Shows the PR's state:** an Open, Merged or Closed badge, coloured like GitHub's, appears beside the pull request link. The state is read when the pull request loads and when the picker refreshes; a cloud session also watches the pull request and updates the badge as soon as it is merged or closed.
 - **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
 
@@ -49,6 +49,7 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 | T | Cut in and talk while Claude speaks |
 | ← → | Previous and next tour stop |
 | F | Show or hide the file list |
+| C | Show or hide the conversation. Drag its left edge to make it wider or narrower |
 | [ ] | Previous and next change in the file |
 | Esc | Stop speaking |
 | Enter | Send a pending question to Claude Code |
@@ -62,9 +63,11 @@ Press ↻ on one of Claude's messages to hear it again from the start; **Repeat 
 | Green bar and fill | The PR added this block. Every block of a new file is green. |
 | Orange bar and fill | The PR changed this block: it rewrote a line of it, or added lines to it. |
 | Red "removed" line | The PR removed text here. **Code** shows the source. |
-| Yellow fill and outline | Claude is pointing at this block, on a tour stop or in an answer. It says nothing about what changed. |
+| Yellow border | Claude is pointing here, on a tour stop or in an answer. It says nothing about what changed, and the change colours show through it. In tables and code blocks it goes around the rows and lines pointed at; the code view uses the same border. |
 
-In tables and code blocks, only the rows and lines the PR touched are coloured.
+In code blocks, only the lines the PR touched are coloured. A table isn't marked as a whole: a new row is green, and a rewritten row gets an orange bar on its left and colours only the cells it changed, with the changed words in darker green.
+
+The code view uses the same colours per line. On an orange line, a darker green marks the exact text the PR added or changed, as on GitHub.
 
 ## Limits
 
