@@ -77,7 +77,7 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .btn.small { padding: 2px 8px; font-size: 13px; }
 /* A new session that needs the user (a permission prompt) or failed to start: one line each, under the header row. */
 .prstate { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: #fff; background: #8250df; }
-.prstate.closed { background: #cf222e; }
+.prstate.closed { background: #cf222e; } .prstate.open { background: #1f883d; }
 .hbar { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
 .hnote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; border-radius: 6px; background: var(--hl); border-left: 3px solid var(--hl-mark); font-size: 13px; }
 .hnote.failed { border-left-color: var(--danger); }
@@ -1117,8 +1117,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   function onData() {
     followConvo();
     if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
-      const st = $("prState"), done = S.pr.state === "merged" || S.pr.state === "closed";
-      st.hidden = !done; st.className = "prstate " + (S.pr.state || ""); st.textContent = S.pr.state === "merged" ? "Merged" : "Closed"; }
+      const st = $("prState"), name = { open: "Open", merged: "Merged", closed: "Closed" }[S.pr.state];
+      st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || ""; }
     // Snapshots arrive in any order: wait until the first stop's file is here.
     if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); $("stopNum").textContent = S.steps.length + " stops"; }
   }

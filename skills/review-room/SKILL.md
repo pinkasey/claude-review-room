@@ -27,7 +27,7 @@ The plugin root is two levels up from this skill's base directory. There:
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `state` (`open`, `closed` or `merged`; the page shows a badge for the last two), `summary`, `loadedAt`, `steps` (the tour) |
+| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
 | `prs/<key>/files/<id>` | you | one changed file: `path`, `status`, `patch`, `content`, `added` (line numbers) |
 | `state/current` | you, page | `{key}`: the PR the page shows |
 | `state/position` | page | what the user is looking at: `path`, `start`/`end` (highlighted), `visible` (`{start, end}`), `pr`, `step` (0-based) |
@@ -98,7 +98,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 3. One batch, as in step 5, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone.
 4. Tell the user in one line that the Review Room shows the push.
 
-**Watch for merges.** `load_pr.py` records the PR's `state` when it loads, and the page shows Merged or Closed beside the PR link. To keep that live, a cloud session subscribes to each PR it loads with `subscribe_pr_activity` (skip it if this session already watches the PR). When an event says the PR was merged, closed or reopened, `update` `prs/<key>` with `{state}` (`merged`, `closed` or `open`) and `if_version`, right away and without being asked; the page updates by itself. After a merge or close, call `unsubscribe_pr_activity`, unless you opened the PR yourself and still drive it. A local session gets no events: there the state is checked on load and on each refresh of the picker (section 2, step 5).
+**Watch for merges.** `load_pr.py` records the PR's `state` when it loads, and the page shows Open, Merged or Closed beside the PR link. To keep that live, a cloud session subscribes to each PR it loads with `subscribe_pr_activity` (skip it if this session already watches the PR). When an event says the PR was merged, closed or reopened, `update` `prs/<key>` with `{state}` (`merged`, `closed` or `open`) and `if_version`, right away and without being asked; the page updates by itself. After a merge or close, call `unsubscribe_pr_activity`, unless you opened the PR yourself and still drive it. A local session gets no events: there the state is checked on load and on each refresh of the picker (section 2, step 5).
 
 ## 4. Messages from the page
 
