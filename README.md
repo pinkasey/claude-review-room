@@ -63,7 +63,7 @@ Press ↻ on one of Claude's messages to hear it again from the start; **Repeat 
 | Green bar and fill | The PR added this block. Every block of a new file is green. |
 | Orange bar and fill | The PR changed this block: it rewrote a line of it, or added lines to it. |
 | Red "removed" line | The PR removed text here. **Code** shows the source. |
-| Blue fill and outline | Claude is pointing here, on a tour stop or in an answer. It says nothing about what changed. In tables and code blocks only the rows and lines pointed at are blue, and the code view uses the same blue. |
+| Blue border | Claude is pointing here, on a tour stop or in an answer. It says nothing about what changed, and the change colours show through it. In tables and code blocks it goes around the rows and lines pointed at; the code view uses the same border. |
 
 In code blocks, only the lines the PR touched are coloured. A table isn't marked as a whole: a new row is green, and a rewritten row gets an orange bar on its left and colours only the cells it changed, with the changed words in darker green.
 
