@@ -24,7 +24,8 @@ _The demo has no sound for the reviewer's voice: what they said is marked with a
 - **Markdown files** open as a rendered preview of the file after the change, block by block, with their line numbers beside each block and colours that show what the PR did (see [Reading a Markdown preview](#reading-a-markdown-preview)). **Code** switches to the source view, and the choice holds while the page is open.
 - **Stays current:** when your Claude Code session pushes to the branch of a pull request you have open, it reloads the pull request in the page. A hook in the plugin reminds the session after each `git push`. Pushes by others are picked up when the session next checks the pull request: when you refresh the picker, ask a question about it, or GitHub reports activity on it. When new commits arrive while you're looking, the conversation says so, and the stop counter shows "Tour from an older commit" until Claude has checked the tour against them.
 - **Shows the PR's state:** an Open, Merged or Closed badge, coloured like GitHub's, appears beside the pull request link. The state is read when the pull request loads and when the picker refreshes; a cloud session also watches the pull request and updates the badge as soon as it is merged or closed.
-- **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open another PR…** to open the picker.
+- **Tour a repository, no pull request needed:** in the picker, under a repository, say what to show ("how billing works", "devops", or nothing for an overview), optionally a branch, and press **Start tour**. Or ask Claude Code: `/review-room owner/repo devops`. Claude explores the repository, loads only the files the tour needs, and writes the stops. The file list shows the whole repository, with the files not loaded in grey: click one and Claude Code loads it (press Enter if asked). Each tour is kept under a short name like `devops`, with what you asked for, in the menu and the picker. A tour stays at the commit it was written for, unless you tick **Keep it current with new commits**. Its notes stay on the page; **What should I do with these?** asks Claude Code to list them and ask you what to do with them.
+- **Several pull requests:** each loaded PR keeps its own tour, conversation and notes. Switch between them from the menu in the page's header, or use **+ Open a PR or tour a repository…** to open the picker.
 
 ## Installation
 
@@ -39,7 +40,7 @@ On claude.ai: open **Customize**, then **Plugins**, add the marketplace `pinkase
 
 ## Use
 
-1. In a Claude Code session, ask: "Open the Review Room." Pick a pull request on the page. Or name one: "Open PR 123 of owner/repo in the Review Room."
+1. In a Claude Code session, ask: "Open the Review Room." Pick a pull request on the page. Or name one: "Open PR 123 of owner/repo in the Review Room." For a tour of a repository without a pull request: `/review-room owner/repo what to show`.
 2. Open the page's link in **Chrome or Edge on a computer**, and press **Start tour**.
 3. Talk:
 
@@ -75,6 +76,7 @@ The code view uses the same colours per line. On an orange line, a darker green 
 - **One at a time:** you can't dictate while Claude is speaking. Press Space to pause or T to cut in.
 - **Deep questions need a running session.** A Claude Code session on the web stops after a while of inactivity; the page then shows that no session is linked. Ask any session with the plugin to open the Review Room again to relink it.
 - **Quick answers use your Claude usage**, and see only the PR's diff and what's on screen, not the rest of the repository.
+- **Large repositories in a tour:** the tour loads about 40 files; the rest load one click at a time. GitHub's file list stops at about 100,000 files; Claude tells you when it was cut short.
 - **Large PRs:** the loader takes the first 100 changed files, and leaves out the content of files over about 400 KB.
 - **Sharing:** the page holds the code of the PRs you load, your conversations and your notes. Anyone you share the page with can read them, so don't share it if the code is private.
 
@@ -86,6 +88,7 @@ Keep a second page, **Review Room dev**, for trying a branch before it ships. In
 
 - `page/review-room.html`: the page.
 - `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
+- `tools/load_repo.py`: loads a repository tour: the file list and the files you name (needs `gh`).
 - `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).
 - `hooks/after_push.py`: after a `git push` to a loaded pull request's branch, reminds the session to reload it in the page.
 - `skills/review-room/SKILL.md`: what Claude Code does: set up the page, load PRs and write tours, answer the page's questions, post the review.
