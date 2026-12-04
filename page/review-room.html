@@ -148,7 +148,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .tline { display: flex; align-items: center; gap: 3px; max-width: 100%; }
 .tline button { border: 0; padding: 0; height: 6px; width: 12px; border-radius: 3px; background: var(--line); cursor: pointer; }
 .tline button.seen { background: var(--added-mark); opacity: .5; }
-.tline button.on { height: 14px; width: auto; min-width: 28px; max-width: 14ch; padding: 0 6px; background: var(--accent); color: #fff; font-size: 10px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; }
+.tline button.on { height: 14px; width: auto; min-width: 28px; max-width: 24ch; padding: 0 6px; background: var(--accent); color: #fff; font-size: 10px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; }
 .tline button:hover:not(.on) { background: var(--muted); }
 
 .code { position: relative; flex: 1; overflow: auto; font: 13px/1.6 var(--mono); padding-block: 6px; }
@@ -864,7 +864,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         const st = S.steps[i], b = el("button", i === S.step ? "on" : seen.has(i) ? "seen" : ""); b.type = "button";
         b.title = (ch.name ? ch.name + " — " : "") + (i + 1) + ". " + stopTitle(st);
         b.setAttribute("aria-label", "Stop " + (i + 1) + ": " + stopTitle(st));
-        if (i === S.step) { b.textContent = ch.name || String(i + 1); b.setAttribute("aria-current", "step"); }
+        if (i === S.step) { b.textContent = st.title || ch.name || String(i + 1); b.setAttribute("aria-current", "step"); }
         b.onclick = () => goStop(i);
         tl.append(b);
       }
