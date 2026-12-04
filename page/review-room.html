@@ -142,16 +142,12 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .toc .it.done .t { color: var(--muted); }
 .toc .it.on { background: var(--accent-soft); font-weight: 600; }
 .tocpop { position: fixed; z-index: 40; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
-.ptabs { display: flex; gap: 2px; }
-.ptabs button { border: 0; background: none; color: var(--muted); padding: 2px 8px; border-bottom: 2px solid transparent; font: inherit; }
-.ptabs button[aria-selected="true"] { color: inherit; font-weight: 600; border-color: var(--accent); }
-.tourtab { flex: 1; overflow: auto; }
 .navgrp { display: flex; flex-direction: column; gap: 4px; }
-.navbtns { display: flex; gap: 10px; }
-.tline { display: flex; align-items: center; gap: 6px; max-width: 100%; }
-.tline .cg { display: flex; gap: 2px; }
+.navbtns { display: flex; gap: 6px; }
+.navbtns .btn { padding: 2px 10px; font-size: 13px; } /* short, so the timeline fits under them in the bar */
+.tline { display: flex; align-items: center; gap: 3px; max-width: 100%; }
 .tline button { border: 0; padding: 0; height: 6px; width: 12px; border-radius: 3px; background: var(--line); cursor: pointer; }
-.tline button.done { background: var(--added-mark); opacity: .5; }
+.tline button.seen { background: var(--added-mark); opacity: .5; }
 .tline button.on { height: 14px; width: auto; min-width: 28px; max-width: 14ch; padding: 0 6px; background: var(--accent); color: #fff; font-size: 10px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 1; }
 .tline button:hover:not(.on) { background: var(--muted); }
 
@@ -282,13 +278,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   </section>
   <section class="pane" id="talkPane" aria-label="Conversation">
     <div class="sizer" id="sizer" role="separator" aria-orientation="vertical" aria-label="Resize the conversation (← → while focused)" tabindex="0"></div>
-    <div class="pane-head"><span class="ptabs" role="tablist"><button type="button" role="tab" id="tabTalk" aria-selected="true">Conversation</button><button type="button" role="tab" id="tabTour" aria-selected="false" hidden>Tour</button></span><button class="iconbtn" id="hideTalk" type="button" title="Hide the conversation (C)" aria-label="Hide the conversation" style="margin-left:auto">»</button></div>
+    <div class="pane-head">Conversation<button class="iconbtn" id="hideTalk" type="button" title="Hide the conversation (C)" aria-label="Hide the conversation" style="margin-left:auto">»</button></div>
     <div class="talk" id="talk" aria-live="polite">
       <div class="msg sys">Press <kbd>Space</kbd> or the mic to talk. While Claude speaks, <kbd>Space</kbd> pauses and resumes, and <kbd>T</kbd> cuts in to talk. <kbd>←</kbd> <kbd>→</kbd> move between stops, <kbd>F</kbd> shows or hides the files, <kbd>C</kbd> the conversation, <kbd>[</kbd> <kbd>]</kbd> jump to the previous and next change, <kbd>Esc</kbd> stops speech.</div>
       <div class="stack" id="history"></div>
       <div class="stack" id="live"></div>
     </div>
-    <div class="tourtab toc" id="tourTab" role="tabpanel" hidden></div>
     <div class="notes"><h2 id="notesTitle">Review notes</h2><ul id="notes"><li class="sys" style="list-style:none;margin-left:-18px;color:var(--muted)">Say “note that…” to add one.</li></ul></div>
   </section>
 </main>
@@ -822,7 +817,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (!S.steps.length) { say("sys", "No tour loaded yet."); return; }
     i = Math.max(0, Math.min(S.steps.length - 1, i));
     S.step = i; const st = S.steps[i];
-    renderToc();
+    markSeen(i); renderToc();
     $("play").textContent = "Repeat stop";
     show(st);
     if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + " " + st.start + "-" + st.end + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : isTour(S.pr) && S.notes.some((n) => n.pr === S.key) ? "End of tour. Your notes are below: ask Claude Code what to do with them" : "End of tour. Ask anything")); }
@@ -837,11 +832,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     return out;
   }
   function tocList(box, onPick) {
-    box.textContent = "";
+    box.textContent = ""; const seen = seenStops();
     for (const ch of chapters()) {
       if (ch.name) { const h = el("div", "ch"); h.append(el("span", "", ch.name), el("span", "ct", ch.idx.length + (ch.idx.length === 1 ? " stop" : " stops"))); box.append(h); }
       for (const i of ch.idx) {
-        const st = S.steps[i], b = el("button", "it" + (i === S.step ? " on" : i < S.step ? " done" : "")); b.type = "button";
+        const st = S.steps[i], b = el("button", "it" + (i === S.step ? " on" : seen.has(i) ? " done" : "")); b.type = "button";
         b.append(el("span", "n", String(i + 1)), el("span", "t", stopTitle(st)), el("span", "w", st.path + ":" + st.start + "–" + st.end));
         if (i === S.step) b.setAttribute("aria-current", "step");
         b.onclick = () => { if (onPick) onPick(); goStop(i); };
@@ -849,38 +844,32 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       }
     }
   }
+  // Stops this viewer has opened, per tour; kept in the browser when it allows (not in a private window).
+  const seenAll = (() => { try { return JSON.parse(localStorage.getItem("rr-seen") || "{}"); } catch { return {}; } })();
+  const seenStops = () => new Set(seenAll[S.key] || []);
+  function markSeen(i) {
+    seenAll[S.key] = [...new Set([...(seenAll[S.key] || []), i])];
+    try { localStorage.setItem("rr-seen", JSON.stringify(seenAll)); } catch {}
+  }
   function renderToc() {
     const n = S.steps.length, cur = S.steps[S.step];
     const sn = $("stopNum");
     sn.textContent = !n ? "" : cur ? "Stop " + (S.step + 1) + " of " + n + " · " + stopTitle(cur) : n + " stops";
     sn.disabled = !n; sn.classList.toggle("has-toc", !!n); sn.title = n ? "All the stops of the tour" : "";
-    $("tabTour").hidden = !n; $("tabTour").textContent = "Tour" + (n ? " · " + n : "");
-    if (!n && $("tabTour").getAttribute("aria-selected") === "true") setTab("talk");
-    if (!$("tourTab").hidden) { tocList($("tourTab")); const on = $("tourTab").querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest" }); }
     if (tocPop) tocList(tocPop, closeTocPop);
     const tl = $("tline"); tl.textContent = ""; tl.hidden = n < 2;
+    const seen = seenStops();
     for (const ch of chapters()) {
-      const g = el("span", "cg");
       for (const i of ch.idx) {
-        const st = S.steps[i], b = el("button", i === S.step ? "on" : i < S.step ? "done" : ""); b.type = "button";
+        const st = S.steps[i], b = el("button", i === S.step ? "on" : seen.has(i) ? "seen" : ""); b.type = "button";
         b.title = (ch.name ? ch.name + " — " : "") + (i + 1) + ". " + stopTitle(st);
         b.setAttribute("aria-label", "Stop " + (i + 1) + ": " + stopTitle(st));
         if (i === S.step) { b.textContent = ch.name || String(i + 1); b.setAttribute("aria-current", "step"); }
         b.onclick = () => goStop(i);
-        g.append(b);
+        tl.append(b);
       }
-      tl.append(g);
     }
   }
-  function setTab(which) {
-    const tour = which === "tour";
-    $("tabTalk").setAttribute("aria-selected", String(!tour)); $("tabTour").setAttribute("aria-selected", String(tour));
-    $("talk").hidden = tour; $("tourTab").hidden = !tour;
-    try { localStorage.setItem("rr-tab", which); } catch {}
-    renderToc();
-  }
-  $("tabTalk").onclick = () => setTab("talk");
-  $("tabTour").onclick = () => setTab("tour");
   let tocPop = null;
   function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("stopNum").setAttribute("aria-expanded", "false"); } }
   $("stopNum").onclick = (e) => {
