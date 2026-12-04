@@ -27,7 +27,7 @@ The plugin root is two levels up from this skill's base directory. There:
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
+| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
 | `prs/<key>/files/<id>` | you | one changed file: `path`, `status`, `patch`, `content`, `added` (line numbers) |
 | `state/current` | you, page | `{key}`: the PR the page shows |
 | `state/position` | page | what the user is looking at: `path`, `start`/`end` (highlighted), `visible` (`{start, end}`), `pr`, `step` (0-based) |
@@ -67,7 +67,7 @@ The page can't reach GitHub, so you give it the lists: the user's 5 most recentl
 2. Pick the recent repositories. In a cloud session, call `list_repos` and take the first 5 by `pushed_at`, then attach each one and each pinned one with `add_repo` (`access: "read"`). For a public repository, that answers `read_available` and attaches nothing, which leaves its GitHub API closed; attach it again with `access: "push"`. Locally, `list_prs.py` asks GitHub itself, so skip this step.
 3. `python3 -I <root>/tools/list_prs.py <scratch>/catalog [--recent OWNER/REPO ...] [--pinned OWNER/REPO ...]`, passing `--recent` only in a cloud session. Tell the user every `NOTE` and `WARN` line it prints. A repository it can't read stays in the list with its `error`, and the page shows that error.
 4. `set` `catalog/lists` with `file_path` `<scratch>/catalog/catalog.json`, passing `if_version` if it exists.
-5. List `prs`. For each one whose `state` is `open` or missing, check it with `gh api repos/OWNER/REPO/pulls/NUMBER --jq 'if .merged then "merged" else .state end'` and, if it changed, `update` `prs/<key>` with `{state}` and `if_version`. This catches PRs merged while no session watched them.
+5. List `prs`, and check each one whose `state` is `open` or missing (section 3, "Check for new commits"). This catches PRs merged or pushed to while no session watched them.
 
 In a cloud session, the "waiting for your review" search reaches only the repositories attached to the session, so it can miss some.
 
@@ -97,6 +97,12 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop.
 3. One batch, as in step 5, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone.
 4. Tell the user in one line that the Review Room shows the push.
+
+**Check for new commits.** The page can't reach GitHub, so a push by someone else shows only when you notice it. Check a loaded PR when you refresh the picker (section 2, step 5), when a GitHub event about it wakes you (a review, a comment, CI), and before you answer a page question about it:
+
+1. `gh api repos/OWNER/REPO/pulls/NUMBER --jq '[(if .merged then "merged" else .state end), .head.sha] | @tsv'`.
+2. If the state differs from `prs/<key>`'s `state`, `update` it with `{state}` and `if_version`.
+3. If the PR is open and the sha differs from `prs/<key>`'s `sha`, reload it as in "Keep it current", and tell the user in one line that it had new commits. If `sha` is missing (a PR loaded before it was recorded), only `update` `{sha}`: there's nothing to compare it with.
 
 **Watch for merges.** `load_pr.py` records the PR's `state` when it loads, and the page shows Open, Merged or Closed beside the PR link. To keep that live, a cloud session subscribes to each PR it loads with `subscribe_pr_activity` (skip it if this session already watches the PR). When an event says the PR was merged, closed or reopened, `update` `prs/<key>` with `{state}` (`merged`, `closed` or `open`) and `if_version`, right away and without being asked; the page updates by itself. After a merge or close, call `unsubscribe_pr_activity`, unless you opened the PR yourself and still drive it. A local session gets no events: there the state is checked on load and on each refresh of the picker (section 2, step 5).
 
