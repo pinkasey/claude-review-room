@@ -86,7 +86,7 @@ Keep a second page, **Review Room dev**, for trying a branch before it ships. In
 
 ## Layout
 
-- `page/review-room.html`: the page.
+- `page/review-room.html`: the page. It shows the plugin version at the bottom right: bump it with `.claude-plugin/plugin.json`.
 - `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
 - `tools/load_repo.py`: loads a repository tour: the file list and the files you name (needs `gh`).
 - `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).

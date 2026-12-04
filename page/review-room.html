@@ -220,6 +220,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .btn.deep { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .status { font-size: 13px; color: var(--muted); min-width: 10ch; }
 .say { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.ver { font: 11px var(--mono); color: var(--muted); opacity: .7; }
 .opt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
 
@@ -333,6 +334,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="Smarter answers, but slower"><input type="checkbox" id="think"> Think harder</label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
+  <span class="ver" title="Review Room plugin version">v1.0.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
