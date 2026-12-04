@@ -9,7 +9,7 @@
 /* Layout: a one-screen review desk. Code on the left, the conversation on the right, a talk bar along the bottom. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
-  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a;
+  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc;
   --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,13 +17,13 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
   --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
   --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
@@ -115,6 +115,9 @@ main { display: grid; grid-template-columns: auto minmax(0, 1.7fr) minmax(280px,
 .stopnum { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .code { position: relative; flex: 1; overflow: auto; font: 13px/1.6 var(--mono); padding-block: 6px; }
+/* One column as wide as the longest line, so line colours reach past the visible width when scrolled sideways. */
+.lines { width: max-content; min-width: 100%; }
+.ln .wd { background: var(--added-word); }
 .ln { display: grid; grid-template-columns: 4px 3.5em 1fr; white-space: pre; }
 .ln .mk { background: transparent; }
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
@@ -386,8 +389,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const box = $("code"); box.textContent = ""; box.classList.toggle("md", canPreview && !S.mdCode);
     if (canPreview && !S.mdCode) { renderMd(f); trackSeen(); savePosition(); markActive(); return true; }
     const lang = LANG[(S.view.path.split(".").pop() || "").toLowerCase()];
-    const frag = document.createDocumentFragment(); let target = null;
-    const kinds = f ? diffMarks(f).kind : new Map(); // new (green) or rewritten (orange), as in the Markdown preview
+    const frag = document.createElement("div"); frag.className = "lines"; let target = null;
+    const { kind: kinds, pair } = f ? diffMarks(f) : { kind: new Map(), pair: new Map() }; // new (green) or rewritten (orange), as in the Markdown preview
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
       const k = kinds.get(n) || (added.has(n) ? "new" : "");
@@ -396,6 +399,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const no = document.createElement("span"); no.className = "no"; no.textContent = n;
       const tx = document.createElement("span"); tx.className = "tx";
       const h = hl(t, lang); if (h != null) tx.innerHTML = h || " "; else tx.textContent = t || " "; // hljs output is escaped HTML
+      if (k === "mod" && pair.has(n)) markRanges(tx, changedRanges(pair.get(n), t));
       row.append(mk, no, tx); frag.append(row);
       if (n === S.view.start) target = row;
     });
@@ -495,14 +499,14 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     return k / (A.size + B.size - k) >= 0.4;
   }
   function diffMarks(f) {
-    const kind = new Map(), cuts = [];
-    if (!f.patch) { (f.added || []).forEach((n) => kind.set(n, "new")); return { kind, cuts }; }
+    const kind = new Map(), cuts = [], pair = new Map(); // pair: rewritten line -> the removed line it rewrites
+    if (!f.patch) { (f.added || []).forEach((n) => kind.set(n, "new")); return { kind, cuts, pair }; }
     let n = 0, at = 0, rem = [], adds = [];
     const flush = () => {
       const used = new Set();
       for (const [ln, t] of adds) {
         const j = rem.findIndex((r, i) => !used.has(i) && alike(r, t));
-        if (j >= 0) used.add(j);
+        if (j >= 0) { used.add(j); pair.set(ln, rem[j]); }
         kind.set(ln, j >= 0 ? "mod" : "new");
       }
       if (rem.some((r, i) => !used.has(i) && r.trim())) cuts.push(at);
@@ -516,7 +520,38 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       else if (l[0] !== "\\") { flush(); n++; }
     }
     flush();
-    return { kind, cuts };
+    return { kind, cuts, pair };
+  }
+  // Character ranges of b that a word-level LCS with a doesn't keep: the text a rewritten line added or changed.
+  const TOKENS = /"(?:[^"\\\n]|\\.)*"|\w+|\s+|[^\w\s]/g; // a "string" is one token, so its quotes move with it
+  function changedRanges(a, b) {
+    const A = a.match(TOKENS) || [], B = b.match(TOKENS) || [];
+    if (A.length * B.length > 40000) return [[0, b.length]]; // shortcut: very long lines get no word detail
+    const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--)
+      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = []; let i = 0, j = 0, pos = 0;
+    while (j < B.length) {
+      if (i < A.length && A[i] === B[j]) i++;
+      else if (i < A.length && L[i + 1][j] >= L[i][j + 1]) { i++; continue; }
+      else { const last = out[out.length - 1]; if (last && last[1] === pos) last[1] += B[j].length; else out.push([pos, pos + B[j].length]); }
+      pos += B[j].length; j++;
+    }
+    return out.filter(([x, y]) => b.slice(x, y).trim());
+  }
+  // Wraps those ranges of el's text in .wd spans, across the syntax highlighter's spans.
+  function markRanges(el, ranges) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    let at = 0;
+    for (const n of nodes) {
+      const s = at; at += n.length;
+      for (const [a, b] of ranges.slice().reverse()) { // right to left, so n keeps the text before each cut
+        const x = Math.max(a, s), y = Math.min(b, at); if (x >= y) continue;
+        const mid = n.splitText(x - s); mid.splitText(y - x);
+        const m = document.createElement("span"); m.className = "wd"; mid.replaceWith(m); m.append(mid);
+      }
+    }
   }
   function renderMd(f) {
     const box = $("code");

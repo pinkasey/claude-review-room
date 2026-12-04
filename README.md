@@ -66,6 +66,8 @@ Press ↻ on one of Claude's messages to hear it again from the start; **Repeat 
 
 In tables and code blocks, only the rows and lines the PR touched are coloured.
 
+The code view uses the same colours per line. On an orange line, a darker green marks the exact text the PR added or changed, as on GitHub.
+
 ## Limits
 
 - **Voice:** speaking and listening work in Chrome and Edge on a computer. The Claude mobile apps, Safari and Firefox can't use them; there you can type and read. Android Chrome is untested.
