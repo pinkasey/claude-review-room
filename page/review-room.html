@@ -177,6 +177,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .ln.chg:hover .mk, .ln.chg.open .mk { box-shadow: 0 0 0 1px var(--mod-mark); }
 .ln.old { background: var(--removed); } .ln.old .mk { background: var(--danger); } .ln.old .no { color: var(--danger); }
 .ln.old .wd, .mdu.old .wd { background: var(--removed-word); }
+body.commenting #code .ln:not(.old):hover, body.commenting #code .mdu:not(.old):hover { outline: 2px solid var(--accent); outline-offset: -2px; cursor: crosshair; }
 .mdu.old { background: var(--removed); } .mdu.old .gl { border-right-color: var(--danger); color: var(--danger); cursor: pointer; font-size: 14px; }
 .mdu.has-old .gl { cursor: pointer; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
@@ -377,7 +378,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.2.0</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.3.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -1027,6 +1028,79 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (oldGroup(n).length) toggleOld(n);
   });
 
+  // ---------- comments pinned per pull request ----------
+  // The page names each comment's spot "OWNER/REPO#N · path:line", so a pin shows only on its own PR and file,
+  // and the shell's list (which shows every thread) says which PR each one is about.
+  let pins = null, pinList = [];
+  const pinName = (path, line) => nameOf(S.pr, S.key) + " · " + path + ":" + line;
+  function parsePin(a) {
+    const key = Object.keys(S.prs).find((k) => a.startsWith(nameOf(S.prs[k], k) + " · ")); if (!key) return null;
+    const rest = a.slice(nameOf(S.prs[key], key).length + 3), i = rest.lastIndexOf(":");
+    return i > 0 && /^\d+$/.test(rest.slice(i + 1)) ? { key, path: rest.slice(0, i), line: Number(rest.slice(i + 1)) } : null;
+  }
+  // The row (code view) or block (Markdown preview) that holds a line, if it's drawn.
+  function rowFor(line) {
+    const box = $("code");
+    if (!box.classList.contains("md")) return box.querySelector('.ln[data-n="' + line + '"]');
+    return [...box.querySelectorAll(".mdu[data-line]:not(.old)")].find((u) => line >= Number(u.dataset.line) && line <= Number(u.dataset.end)) || null;
+  }
+  // A pin's point: the start of its line, or null when that's scrolled out of the code pane.
+  function pinAt(el) {
+    const r = el.getBoundingClientRect(), box = $("code").getBoundingClientRect();
+    if (r.bottom <= box.top || r.top >= box.bottom) return null;
+    const tx = el.querySelector(":scope > .tx") || el;
+    return { x: tx.getBoundingClientRect().left + scrollX + 2, y: r.top + scrollY + 2 };
+  }
+  function placeAll() {
+    if (!pins) return;
+    const map = {};
+    for (const t of pinList) {
+      if (t.resolved && !t.active) continue;
+      const p = parsePin(t.anchor);
+      if (p) { const el = p.key === S.key && S.view && p.path === S.view.path && rowFor(p.line); if (el) map[t.id] = pinAt(el); continue; }
+      // Not ours: a comment made elsewhere on the page. The code pane's own spots are only ours.
+      let el = null; try { el = document.querySelector(t.anchor); } catch (e) {}
+      if (el && !el.closest("#code")) { const r = el.getBoundingClientRect(); map[t.id] = { x: r.left + scrollX + r.width / 2, y: r.top + scrollY + r.height / 2 }; }
+    }
+    pins.placed(map);
+  }
+  let placeFrame = 0;
+  const placeSoon = () => { cancelAnimationFrame(placeFrame); placeFrame = requestAnimationFrame(placeAll); };
+  // In comment mode a click comments: on a code line or Markdown block it names that line, elsewhere the element.
+  function commentClick(e) {
+    if (e.target.closest("[data-uncommentable]")) return;
+    e.preventDefault(); e.stopPropagation();
+    const row = S.view && e.target.closest("#code .ln[data-n], #code .mdu[data-line]");
+    if (row && !row.classList.contains("old")) {
+      const line = Number(row.dataset.n || row.dataset.line);
+      const text = (row.querySelector(".tx") || row).textContent.trim().slice(0, 300);
+      pins.compose(pinName(S.view.path, line), row, { detail: text }).catch(() => {});
+      return;
+    }
+    if (e.target.closest("#code")) return; // empty space in the code pane
+    const [anchor, at] = pins.domAnchor(e.target, e);
+    pins.compose(anchor, at).catch(() => {});
+  }
+  function revealPin(id) {
+    const t = pinList.find((x) => x.id === id), p = t && parsePin(t.anchor); if (!p) return;
+    const view = { path: p.path, start: p.line, end: p.line };
+    if (p.key !== S.key) { S.revealWant = view; switchTo(p.key); return; } // shown when its files arrive
+    if (fileByPath(p.path)) show(view);
+  }
+  async function wirePins() {
+    if (!comments || !comments.customAnchors) return;
+    try {
+      pins = await comments.customAnchors({
+        mode: (on) => { document.body.classList.toggle("commenting", on); document[on ? "addEventListener" : "removeEventListener"]("click", commentClick, true); if (!on) { pinList = []; placeAll(); } },
+        threads: (list) => { pinList = list; placeAll(); },
+        reveal: revealPin,
+      });
+    } catch (e) { pins = null; return; }
+    $("code").addEventListener("scroll", placeSoon, { passive: true });
+    addEventListener("resize", placeSoon);
+    new MutationObserver(placeSoon).observe($("code"), { childList: true, subtree: true });
+  }
+
   // ---------- back and forward between files ----------
   const hist = { back: [], fwd: [] }; let histMove = false;
   const here = () => ({ ...S.viewArg, start: S.view.start, end: S.view.end, top: $("code").scrollTop });
@@ -1577,7 +1651,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; }
         // A file the user asked for in a tour: open it when it arrives.
         const want = S.openWhenLoaded && Object.values(S.files).find((f) => f.path === S.openWhenLoaded);
-        if (want) { S.openWhenLoaded = null; show({ path: want.path, start: 1, end: 1 }); setStatus("Ready"); } },
+        if (want) { S.openWhenLoaded = null; show({ path: want.path, start: 1, end: 1 }); setStatus("Ready"); }
+        if (S.revealWant && fileByPath(S.revealWant.path)) { const v = S.revealWant; S.revealWant = null; show(v); } },
         (e) => say("sys", "Couldn't load the files (" + (e && e.code) + "). Reload the page."));
       if (key && db && isTour(S.prs[key])) unsubTree = db.collection("prs/" + key + "/tree").onSnapshot((q) => { S.tree = q.docs.flatMap((d) => (d.data().paths || []).map((e) => e[0])); renderTree(); },
         (e) => say("sys", "Couldn't load the repository's file list (" + (e && e.code) + "). Reload the page."));
@@ -1615,8 +1690,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (state === "paused") setStatus("Paused. Space to resume");
       else if (state === "speaking") setStatus("Speaking");
       else if (state === "idle" && reason === "time_limit") setStatus("Paused too long, so the reading ended. Press Repeat");
+      else if (state === "idle" && reason && !["completed", "stopped", "replaced"].includes(reason)) setStatus("Speech ended (" + reason + ")"); // shows why, e.g. the viewer's Stop or Escape
     });
     if (!tts || !dict) say("sys", (!tts && !dict ? "Voice (speaking and listening) isn't" : !tts ? "Speaking isn't" : "Listening isn't") + " available in this view. It works in Chrome or Edge on a computer; the Claude mobile apps, Safari and Firefox don't support it. You can still type, and read my answers here.");
+    wirePins();
     if (comments) {
       const checkLink = async () => {
         const st = await comments.canSendToClaude().catch(() => "off");
