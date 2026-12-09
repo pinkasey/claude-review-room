@@ -9,7 +9,7 @@
 /* Layout: a one-screen review desk. Code on the left, the conversation on the right, a talk bar along the bottom. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
-  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc;
+  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc; --removed: #ffebe9; --removed-word: #ffc1bd;
   --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --pt-mark: #f2c200;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,13 +17,13 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d; --removed: #3a1a1a; --removed-word: #74302d;
   --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d; --removed: #3a1a1a; --removed-word: #74302d;
   --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
@@ -172,6 +172,10 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .ln .mk { background: transparent; }
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
 .ln .tx { padding-right: 16px; }
+.ln.chg .mk, .ln.chg .no, .ln.open .mk, .ln.open .no, .ln.old .mk, .ln.old .no { cursor: pointer; }
+.ln.chg:hover .mk, .ln.chg.open .mk { box-shadow: 0 0 0 1px var(--mod-mark); }
+.ln.old { background: var(--removed); } .ln.old .mk { background: var(--danger); } .ln.old .no { color: var(--danger); }
+.ln.old .wd { background: var(--removed-word); }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 /* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
@@ -468,6 +472,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
       const k = kinds.get(n) || (added.has(n) ? "new" : "");
+      row.dataset.n = n; if (k === "mod" && pair.has(n)) row.title = "Click the line number or the bar to see the previous version";
       row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" + (n === S.view.start ? " hl-top" : "") + (n === S.view.end ? " hl-bot" : "") : "") + (k === "mod" ? " chg" : k ? " add" : "");
       const mk = document.createElement("span"); mk.className = "mk";
       const no = document.createElement("span"); no.className = "no"; no.textContent = n;
@@ -477,7 +482,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       row.append(mk, no, tx); frag.append(row);
       if (n === S.view.start) target = row;
     });
-    box.append(frag);
+    box.append(frag); S.viewKinds = kinds; S.viewPair = pair; S.viewLang = lang; drawOld();
     if (target) box.scrollTop = Math.max(0, target.offsetTop - box.clientHeight * 0.25);
     trackSeen();
     savePosition(); markActive();
@@ -497,7 +502,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
     if (!S.view || !row) return;
     const h = row.offsetHeight || 20, top = row.offsetTop;
-    const a = S.viewFirst + Math.max(0, Math.floor((box.scrollTop - top) / h));
+    const olds = [...box.querySelectorAll(".ln.old")].filter((o) => o.offsetTop < box.scrollTop).length; // shown old lines aren't file lines
+    const a = S.viewFirst + Math.max(0, Math.floor((box.scrollTop - top) / h) - olds);
     const b = Math.min(S.viewFirst + S.viewLines.length - 1, a + Math.ceil(box.clientHeight / h) - 1);
     S.seen = { start: a, end: b };
     clearTimeout(seenTimer); seenTimer = setTimeout(savePosition, 1000);
@@ -695,7 +701,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   // ---------- previous / next change ----------
   // A change is a run of changed lines (or Markdown blocks, or a "removed" marker) in the code pane.
-  const CHANGED = ".ln.add, .ln.chg, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
+  const CHANGED = ".ln.old, .ln.add, .ln.chg, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
   let curChange = null, jumpTop = -1; // the change last jumped to, while the pane hasn't been scrolled since
   function goChange(dir) {
     const box = $("code");
@@ -905,6 +911,56 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
   };
 
+  // ---------- previous version of rewritten lines ----------
+  // Click a rewritten (orange) line's bar or number, or right-click it: its run of changed lines, up to 10,
+  // shows the old text of the rewritten ones above it in red, like a diff. The same click hides it.
+  S.openOld = new Set(); // path + " " + first line of each open run
+  const isMod = (m) => !!S.viewKinds && S.viewKinds.get(m) === "mod" && S.viewPair.has(m);
+  const isChg = (m) => !!S.viewKinds && S.viewKinds.has(m);
+  function oldGroup(n) { // the changed lines around n, if any of them was rewritten
+    if (!isChg(n)) return [];
+    let a = n; while (isChg(a - 1)) a--;
+    a += Math.floor((n - a) / 10) * 10; // a longer run opens ten lines at a time
+    const g = []; for (let m = a; m < a + 10 && isChg(m); m++) g.push(m);
+    return g.some(isMod) ? g : [];
+  }
+  const oldKey = (n) => S.view.path + " " + oldGroup(n)[0];
+  function toggleOld(n) {
+    if (!oldGroup(n).length) return;
+    const k = oldKey(n); S.openOld.has(k) ? S.openOld.delete(k) : S.openOld.add(k);
+    const box = $("code"), row = box.querySelector('.ln[data-n="' + n + '"]'), y = row && row.offsetTop - box.scrollTop;
+    drawOld();
+    if (row) box.scrollTop = row.offsetTop - y; // the clicked line stays put
+  }
+  function drawOld() {
+    const box = $("code");
+    box.querySelectorAll(".ln.old").forEach((r) => r.remove());
+    box.querySelectorAll(".ln.open").forEach((r) => r.classList.remove("open"));
+    if (!S.view || box.classList.contains("md")) return;
+    for (const k of S.openOld) {
+      if (!k.startsWith(S.view.path + " ")) continue;
+      const g = oldGroup(Number(k.slice(S.view.path.length + 1)));
+      if (!g.length || oldKey(g[0]) !== k) continue;
+      const first = box.querySelector('.ln[data-n="' + g[0] + '"]'); if (!first) continue;
+      for (const m of g) {
+        box.querySelector('.ln[data-n="' + m + '"]').classList.add("open");
+        if (!isMod(m)) continue;
+        const was = S.viewPair.get(m), now = S.viewLines[m - S.viewFirst] || "";
+        const row = el("div", "ln old"); row.dataset.of = m; row.title = "Before this change. Click the bar or the − to hide it";
+        const tx = el("span", "tx"), h = hl(was, S.viewLang);
+        if (h != null) tx.innerHTML = h || " "; else tx.textContent = was || " ";
+        markRanges(tx, changedRanges(now, was)); // the words this change removed
+        row.append(el("span", "mk"), el("span", "no", "−"), tx);
+        first.before(row);
+      }
+    }
+  }
+  $("code").addEventListener("click", (e) => {
+    const r = e.target.closest(".ln"); if (!r || !e.target.matches(".mk, .no")) return;
+    const n = Number(r.dataset.n || r.dataset.of);
+    if (oldGroup(n).length) toggleOld(n);
+  });
+
   // ---------- back and forward between files ----------
   const hist = { back: [], fwd: [] }; let histMove = false;
   const here = () => ({ ...S.viewArg, start: S.view.start, end: S.view.end, top: $("code").scrollTop });
@@ -951,12 +1007,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     return r.toString();
   }
   $("code").addEventListener("contextmenu", (e) => {
-    const box = $("code"), rows = [...box.querySelectorAll(".ln, .mdu")];
+    const box = $("code"), rows = [...box.querySelectorAll(".ln:not(.old), .mdu")];
     if (e.shiftKey || !S.view || !rows.length) return; // Shift+right-click keeps the browser's own menu
     e.preventDefault(); closeCtx(); closeTocPop();
     const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
     const row = e.target.closest(".ln, .mdu"), from = rows.indexOf(row);
-    const items = [];
+    const items = [], at = row && row.classList.contains("ln") ? Number(row.dataset.n || row.dataset.of) : 0;
+    if (oldGroup(at).length) items.push([S.openOld.has(oldKey(at)) ? "Hide the previous version" : "Show the previous version", () => toggleOld(at)]);
     if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
     const word = row && fromWord(row, e.clientX, e.clientY);
     if (word) items.push(["Read aloud from this word", () => readAloud(word + "\n" + rowsText(rows.slice(from + 1)))]);
