@@ -9,22 +9,22 @@
 /* Layout: a one-screen review desk. Code on the left, the conversation on the right, a talk bar along the bottom. */
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #1b1f27; --muted: #5d6675;
-  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc;
-  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --pt-mark: #f2c200;
+  --accent: #2f5bd3; --accent-soft: #e5ecfc; --added: #e3f4e6; --added-mark: #2f9a4a; --added-word: #abf2bc; --removed: #ffebe9; --removed-word: #ffc1bd;
+  --hl: #fff3c4; --hl-mark: #d89b00; --you: #eef1f6; --danger: #c23b3b; --mod: #fff0d6; --mod-mark: #e8890c; --mod-word: #ffd27a; --pt-mark: #f2c200;
   --tk-key: #8b2fc9; --tk-str: #1f7a4a; --tk-com: #7a8494; --tk-num: #b5530f; --tk-fn: #2f5bd3; --tk-type: #0f7c8c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, "Courier New", monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d; --removed: #3a1a1a; --removed-word: #74302d;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --mod-word: #6e4a12; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --panel: #181c24; --line: #2a303c; --fg: #e4e8ef; --muted: #9aa3b2;
-  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d;
-  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --pt-mark: #ffd60a;
+  --accent: #7d9cf5; --accent-soft: #232d48; --added: #15301f; --added-mark: #4cc46e; --added-word: #2e6b3d; --removed: #3a1a1a; --removed-word: #74302d;
+  --hl: #3a3215; --hl-mark: #e8b52e; --you: #222833; --danger: #ef6b6b; --mod: #3b2c12; --mod-mark: #f2a43a; --mod-word: #6e4a12; --pt-mark: #ffd60a;
   --tk-key: #c792ea; --tk-str: #8fd19e; --tk-com: #7f8a9c; --tk-num: #f2a76b; --tk-fn: #82aaff; --tk-type: #6fd3df;
   color-scheme: dark }
 
@@ -127,10 +127,22 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .pane-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); min-width: 0; }
 .path { font-family: var(--mono); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.tourold { font-size: 12px; font-weight: 600; color: var(--mod-mark); white-space: nowrap; }
-.stopnum { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 2px 6px; border-radius: 6px; }
-.stopnum.has-toc { cursor: pointer; border: 1px solid var(--line); }
-.stopnum.has-toc::after { content: " ▾"; }
+.grow { margin-left: auto; }
+.histnav { display: inline-flex; gap: 2px; flex: none; }
+.histnav .iconbtn { font-size: 15px; line-height: 1.3; padding: 0 7px; }
+.histnav .iconbtn:disabled { opacity: .4; cursor: default; }
+.split { display: inline-flex; }
+.split .btn:first-child { border-radius: 6px 0 0 6px; }
+.navbtns .split .btn + .btn { border-left: 0; border-radius: 0 6px 6px 0; padding: 2px 6px; display: inline-flex; align-items: center; }
+#play.old, #tocBtn.old { color: var(--mod-mark); font-weight: 600; }
+.warn { position: relative; display: inline-flex; }
+.warn > button { border: 0; background: none; color: var(--mod-mark); font-size: 16px; padding: 0 2px; cursor: help; }
+.warn .tip { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 260px; background: var(--fg); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 40; }
+.warn:hover .tip, .warn:focus-within .tip { display: block; }
+.ctxmenu { width: max-content; max-width: 300px; padding: 4px; font-size: 13px; }
+.ctxmenu .it { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; color: inherit; }
+.ctxmenu .it:hover, .ctxmenu .it:focus-visible { background: var(--you); }
+.ctxmenu .hint { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 4px; }
 /* Table of contents of a tour: the Tour tab, the stop counter's menu, and the timeline share one list. */
 .toc { font-size: 13px; padding: 4px; }
 .toc .ch { padding: 10px 8px 2px; font-size: 12px; font-weight: 600; display: flex; gap: 8px; }
@@ -155,11 +167,18 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 /* One column as wide as the longest line, so line colours reach past the visible width when scrolled sideways. */
 .lines { width: max-content; min-width: 100%; }
 .ln .wd, .mdu .wd { background: var(--added-word); }
+.mdu.has-old:not(.t-table):not(.t-code) .wd { background: var(--mod-word); } /* the words a rewritten Markdown block changed */
 .mdu .c-mod { background: var(--mod); } .mdu .r-mark { box-shadow: inset 3px 0 var(--mod-mark); } /* a rewritten row: a bar like the code view's, colour only on its changed cells */
 .ln { display: grid; grid-template-columns: 4px 3.5em 1fr; white-space: pre; }
 .ln .mk { background: transparent; }
 .ln .no { color: var(--muted); text-align: right; padding-right: 12px; user-select: none; font-variant-numeric: tabular-nums; }
 .ln .tx { padding-right: 16px; }
+.ln.chg .mk, .ln.chg .no, .ln.open .mk, .ln.open .no, .ln.old .mk, .ln.old .no { cursor: pointer; }
+.ln.chg:hover .mk, .ln.chg.open .mk { box-shadow: 0 0 0 1px var(--mod-mark); }
+.ln.old { background: var(--removed); } .ln.old .mk { background: var(--danger); } .ln.old .no { color: var(--danger); }
+.ln.old .wd, .mdu.old .wd { background: var(--removed-word); }
+.mdu.old { background: var(--removed); } .mdu.old .gl { border-right-color: var(--danger); color: var(--danger); cursor: pointer; font-size: 14px; }
+.mdu.has-old .gl { cursor: pointer; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 /* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
@@ -273,7 +292,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
   <section class="pane" aria-label="Code">
-    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><button class="stopnum" id="stopNum" type="button" aria-haspopup="true" aria-expanded="false" disabled></button><span class="tourold" id="tourOld" title="The pull request has commits the tour wasn't written for, so some stops may not match the code" hidden>Tour from an older commit</span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
+    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="histnav"><button class="iconbtn" id="navBack" type="button" title="Back to where you were" aria-label="Back" disabled>‹</button><button class="iconbtn" id="navFwd" type="button" title="Forward" aria-label="Forward" disabled>›</button></span><span class="path" id="path">No code on screen</span><span class="grow"></span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
     <div class="code" id="code"><div class="empty">Loading…</div></div>
   </section>
   <section class="pane" id="talkPane" aria-label="Conversation">
@@ -348,7 +367,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <span class="status" id="status">Ready</span>
   <div class="navgrp"><div class="navbtns">
   <button class="btn" id="prev" type="button" title="Previous stop (←)" aria-label="Previous stop">←</button>
-  <button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button>
+  <span class="warn" id="tourOld" hidden><button type="button" id="tourOldBtn" aria-label="Update the tour: it was written for an older commit" aria-describedby="tourOldTip">⚠</button><span class="tip" id="tourOldTip" role="tooltip">This tour was written for an older commit, so some stops may not match the code. Click to have Claude Code update it.</span></span>
+  <span class="split"><button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button><button class="btn" id="tocBtn" type="button" title="Jump to a stop" aria-label="Jump to a stop" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
   <button class="btn" id="next" type="button" title="Next stop (→)" aria-label="Next stop">→</button>
   </div><div class="tline" id="tline" role="group" aria-label="Tour stops" hidden></div></div>
   <button class="btn" id="pause" type="button" title="Pause or resume speech (Space while Claude speaks)" disabled>Pause</button>
@@ -357,7 +377,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.1.0</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.2.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -439,6 +459,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (view.code != null) { lines = String(view.code).split("\n"); first = Number(view.codeStart) || 1; }
     else if (f) { lines = String(f.content || "").split("\n"); first = 1; added = new Set(f.added || []); }
     else { say("sys", "Can't show " + view.path + (isTour(S.pr) ? ": it isn't loaded yet. Click it in the file list to have Claude Code load it." : ": it isn't loaded.")); return false; }
+    if (!histMove && S.view && S.view.path !== (f ? f.path : view.path)) { hist.back.push(here()); hist.back = hist.back.slice(-50); hist.fwd = []; renderHist(); }
+    S.viewArg = view;
     S.view = { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
     S.viewLines = lines; S.viewFirst = first; S.viewAdded = added; S.seen = null;
     $("path").textContent = S.view.path + ":" + S.view.start + "–" + S.view.end;
@@ -453,6 +475,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     lines.forEach((t, i) => {
       const n = first + i, row = document.createElement("div");
       const k = kinds.get(n) || (added.has(n) ? "new" : "");
+      row.dataset.n = n; if (k === "mod" && pair.has(n)) row.title = "Click the line number or the bar to see the previous version";
       row.className = "ln" + (n >= S.view.start && n <= S.view.end ? " hl" + (n === S.view.start ? " hl-top" : "") + (n === S.view.end ? " hl-bot" : "") : "") + (k === "mod" ? " chg" : k ? " add" : "");
       const mk = document.createElement("span"); mk.className = "mk";
       const no = document.createElement("span"); no.className = "no"; no.textContent = n;
@@ -462,7 +485,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       row.append(mk, no, tx); frag.append(row);
       if (n === S.view.start) target = row;
     });
-    box.append(frag);
+    box.append(frag); S.viewKinds = kinds; S.viewPair = pair; S.viewLang = lang; drawOld();
     if (target) box.scrollTop = Math.max(0, target.offsetTop - box.clientHeight * 0.25);
     trackSeen();
     savePosition(); markActive();
@@ -475,14 +498,15 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const box = $("code"), row = box.querySelector(".ln");
     if (S.view && box.classList.contains("md")) {
       const r = box.getBoundingClientRect();
-      const vis = [...box.querySelectorAll(".mdu")].filter((u) => { const b = u.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; });
+      const vis = [...box.querySelectorAll(".mdu:not(.old)")].filter((u) => { const b = u.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; });
       if (vis.length) S.seen = { start: Number(vis[0].dataset.line), end: Number(vis[vis.length - 1].dataset.end) };
       clearTimeout(seenTimer); seenTimer = setTimeout(savePosition, 1000);
       return;
     }
     if (!S.view || !row) return;
     const h = row.offsetHeight || 20, top = row.offsetTop;
-    const a = S.viewFirst + Math.max(0, Math.floor((box.scrollTop - top) / h));
+    const olds = [...box.querySelectorAll(".ln.old")].filter((o) => o.offsetTop < box.scrollTop).length; // shown old lines aren't file lines
+    const a = S.viewFirst + Math.max(0, Math.floor((box.scrollTop - top) / h) - olds);
     const b = Math.min(S.viewFirst + S.viewLines.length - 1, a + Math.ceil(box.clientHeight / h) - 1);
     S.seen = { start: a, end: b };
     clearTimeout(seenTimer); seenTimer = setTimeout(savePosition, 1000);
@@ -584,8 +608,17 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // Character ranges of b that a word-level LCS with a doesn't keep: the text a rewritten line added or changed.
   const TOKENS = /"(?:[^"\\\n]|\\.)*"|\w+|\s+|[^\w\s]/g; // a "string" is one token, so its quotes move with it
   function changedRanges(a, b) {
-    const A = a.match(TOKENS) || [], B = b.match(TOKENS) || [];
-    if (A.length * B.length > 40000) return [[0, b.length]]; // shortcut: very long lines get no word detail
+    let A = a.match(TOKENS) || [], B = b.match(TOKENS) || [];
+    // The tokens both share at the start and at the end are unchanged: only the middle needs the LCS.
+    let pre = 0; while (pre < A.length && pre < B.length && A[pre] === B[pre]) pre++;
+    let suf = 0; while (suf < A.length - pre && suf < B.length - pre && A[A.length - 1 - suf] === B[B.length - 1 - suf]) suf++;
+    const skip = B.slice(0, pre).join("").length; A = A.slice(pre, A.length - suf); B = B.slice(pre, B.length - suf);
+    if (A.length * B.length > 40000) { const n = B.join("").length; return n ? [[skip, skip + n]] : []; } // shortcut: a long rewritten middle is marked whole
+    const out = lcsRanges(A, B).map(([x, y]) => [x + skip, y + skip]), full = b;
+    for (let k = out.length - 1; k > 0; k--) if (/^[^\w"']{1,3}$/.test(full.slice(out[k - 1][1], out[k][0]))) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
+    return out.filter(([x, y]) => full.slice(x, y).trim());
+  }
+  function lcsRanges(A, B) { // ranges, in B's joined text, of B's tokens a word-level LCS with A doesn't keep
     const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
     for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--)
       L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -596,9 +629,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       else { const last = out[out.length - 1]; if (last && last[1] === pos) last[1] += B[j].length; else out.push([pos, pos + B[j].length]); }
       pos += B[j].length; j++;
     }
-    // Like GitHub: a short run of punctuation or spaces between two changes counts as changed, so "(" and "); " don't split a mark.
-    for (let k = out.length - 1; k > 0; k--) if (/^[^\w"']{1,3}$/.test(b.slice(out[k - 1][1], out[k][0]))) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
-    return out.filter(([x, y]) => b.slice(x, y).trim());
+    return out; // Like GitHub, the caller joins changes split by a short run of punctuation or spaces
   }
   // Wraps those ranges of el's text in .wd spans, across the syntax highlighter's spans.
   function markRanges(el, ranges) {
@@ -634,6 +665,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const i = blocks.findIndex((b) => b.line > c);
       cutAt.set(i < 0 ? blocks.length : i, true);
     }
+    // A block's previous version: its source with each rewritten line put back and the new lines left out.
+    S.mdOld = new Map();
+    for (const b of blocks) {
+      let any = false; const was = [];
+      for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod" && pair.has(n)) { any = true; was.push(pair.get(n)); } else if (k !== "new") was.push(srcLines[n - 1] || ""); }
+      if (any) S.mdOld.set(b.line, was.join("\n"));
+    }
     const v = S.view, mark = '<div class="md-cut" title="The pull request removed text here. Switch to Code to see the file."><span>removed</span></div>';
     const html = blocks.map((b, i) => {
       let st = "";
@@ -643,8 +681,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (b.type === "table" && st === "mod") st = ""; // a table shows its changes on its rows and cells, not as one block
       if (b.cut) st = "mod";
       const hit = b.line <= v.end && b.end >= v.start;
-      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
-        + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
+      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (S.mdOld.has(b.line) ? " has-old" : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
+        + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + (S.mdOld.has(b.line) ? "Click to see the previous version. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
         + '<div class="bd">' + b.html + "</div></div>";
     }).join("") + (cutAt.has(blocks.length) ? mark : "");
     box.innerHTML = (whole ? '<div class="md-banner">New file in this pull request.</div>' : "") + html;
@@ -675,12 +713,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     // The page can't load outside images: show their alt text. Links open in a new tab.
     box.querySelectorAll(".bd img").forEach((im) => { const t = document.createElement("span"); t.className = "md-img"; t.textContent = "Image: " + (im.getAttribute("alt") || im.getAttribute("src") || ""); im.replaceWith(t); });
     box.querySelectorAll(".bd a[href]").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+    // A rewritten text block: mark the words it changed, as the code view does on a rewritten line.
+    box.querySelectorAll(".mdu.has-old:not(.t-table):not(.t-code)").forEach((u) => {
+      const now = u.querySelector(".bd .lb") || u.querySelector(".bd"), d = document.createElement("div");
+      d.innerHTML = oldMdHtml(S.mdOld.get(Number(u.dataset.line)), now.classList.contains("lb"));
+      markRanges(now, changedRanges(d.textContent, now.textContent));
+    });
+    drawOld();
     const first = box.querySelector(".mdu.hl");
     box.scrollTop = first ? Math.max(0, first.offsetTop - box.clientHeight * 0.25) : 0;
   }
   // ---------- previous / next change ----------
   // A change is a run of changed lines (or Markdown blocks, or a "removed" marker) in the code pane.
-  const CHANGED = ".ln.add, .ln.chg, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
+  const CHANGED = ".ln.old, .ln.add, .ln.chg, .mdu.old, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
   let curChange = null, jumpTop = -1; // the change last jumped to, while the pane hasn't been scrolled since
   function goChange(dir) {
     const box = $("code");
@@ -853,9 +898,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   function renderToc() {
     const n = S.steps.length, cur = S.steps[S.step];
-    const sn = $("stopNum");
-    sn.textContent = !n ? "" : cur ? "Stop " + (S.step + 1) + " of " + n + " · " + stopTitle(cur) : n + " stops";
-    sn.disabled = !n; sn.classList.toggle("has-toc", !!n); sn.title = n ? "All the stops of the tour" : "";
+    const tb = $("tocBtn");
+    tb.disabled = !n; tb.title = !n ? "Jump to a stop" : (cur ? "Stop " + (S.step + 1) + " of " + n : n + " stops") + ": jump to another";
     if (tocPop) tocList(tocPop, closeTocPop);
     const tl = $("tline"); tl.textContent = ""; tl.hidden = n < 2;
     const seen = seenStops();
@@ -871,18 +915,184 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
   }
   let tocPop = null;
-  function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("stopNum").setAttribute("aria-expanded", "false"); } }
-  $("stopNum").onclick = (e) => {
+  function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("tocBtn").setAttribute("aria-expanded", "false"); } }
+  $("tocBtn").onclick = (e) => {
     e.stopPropagation();
     if (tocPop) { closeTocPop(); return; }
-    const r = $("stopNum").getBoundingClientRect();
+    const r = $("play").getBoundingClientRect(); // opens upward from the bar, aligned with the Start tour button
     tocPop = el("div", "tocpop toc"); tocPop.setAttribute("role", "menu");
-    tocPop.style.top = r.bottom + 6 + "px"; tocPop.style.left = Math.max(16, Math.min(r.right, innerWidth - 16) - Math.min(360, innerWidth - 32)) + "px";
-    document.body.append(tocPop); tocList(tocPop, closeTocPop); $("stopNum").setAttribute("aria-expanded", "true");
+    tocPop.style.bottom = innerHeight - r.top + 6 + "px"; tocPop.style.left = Math.max(16, Math.min(r.left, innerWidth - 16 - Math.min(360, innerWidth - 32))) + "px";
+    document.body.append(tocPop); tocList(tocPop, closeTocPop); $("tocBtn").setAttribute("aria-expanded", "true");
     const on = tocPop.querySelector(".on") || tocPop.querySelector(".it"); if (on) { on.scrollIntoView({ block: "nearest" }); on.focus(); }
   };
-  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); });
-  document.addEventListener("keydown", (e) => { if (tocPop && e.key === "Escape") { closeTocPop(); $("stopNum").focus(); } }, true);
+  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); if (ctxPop && !ctxPop.contains(e.target)) closeCtx(); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (tocPop) { closeTocPop(); $("tocBtn").focus(); } if (ctxPop) closeCtx(); }, true);
+  $("tourOldBtn").onclick = async () => {
+    const k = S.key + " tour";
+    if (S.requested[k] && Date.now() - S.requested[k] < 3 * 60000) { say("sys", "Claude Code is already updating the tour."); return; }
+    if (await toClaudeCode("[Review Room] Update " + (isTour(S.pr) ? "tour " + S.key : "the tour of pull request " + S.pr.repo + "#" + S.pr.number) + " to its current commit." + forSession(), true)) {
+      S.requested[k] = Date.now(); say("sys", "Asked Claude Code to update the tour. The ⚠ goes away when it's done."); setStatus("Updating the tour");
+    }
+  };
+
+  // ---------- previous version of rewritten lines ----------
+  // Click a rewritten (orange) line's bar or number: its run of changed lines, up to 10, shows the old text of the
+  // rewritten ones above it in red, like a diff. The same click hides it. The right-click menu does the whole file.
+  // In the Markdown preview, a changed block's line numbers show the block as it was, rendered, above it.
+  S.openOld = new Set(); // path + " " + first line of each open run
+  const isMod = (m) => !!S.viewKinds && S.viewKinds.get(m) === "mod" && S.viewPair.has(m);
+  const isChg = (m) => !!S.viewKinds && S.viewKinds.has(m);
+  function oldGroup(n) { // the changed lines around n, if any of them was rewritten
+    if (!isChg(n)) return [];
+    let a = n; while (isChg(a - 1)) a--;
+    a += Math.floor((n - a) / 10) * 10; // a longer run opens ten lines at a time
+    const g = []; for (let m = a; m < a + 10 && isChg(m); m++) g.push(m);
+    return g.some(isMod) ? g : [];
+  }
+  const oldKey = (n) => S.view.path + " " + oldGroup(n)[0];
+  function toggleOld(n) {
+    if (!oldGroup(n).length) return;
+    const k = oldKey(n); S.openOld.has(k) ? S.openOld.delete(k) : S.openOld.add(k);
+    const box = $("code"), row = box.querySelector('.ln[data-n="' + n + '"]'), y = row && row.offsetTop - box.scrollTop;
+    drawOld();
+    if (row) box.scrollTop = row.offsetTop - y; // the clicked line stays put
+  }
+  function oldGroups() { // the first line of every group in this file that has old text
+    const out = [];
+    for (let i = 0; i < S.viewLines.length; i++) { const g = oldGroup(S.viewFirst + i); if (g.length && g[0] === S.viewFirst + i) out.push(g[0]); }
+    return out;
+  }
+  // A block's old source, rendered; a list item's marker is left off, since the new item draws its own.
+  const oldMdHtml = (was, li) => mdHtml(window.marked.lexer(li ? was.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, "") : was));
+  const mdKey = (line) => S.view.path + " md " + line; // a Markdown block, by its first line
+  const oldOpen = () => [...S.openOld].some((k) => k.startsWith(S.view.path + " "));
+  function allOld(on) { // the right-click menu: every change in the file at once
+    for (const k of [...S.openOld]) if (k.startsWith(S.view.path + " ")) S.openOld.delete(k);
+    const box = $("code"), md = box.classList.contains("md");
+    if (on) for (const k of md ? [...S.mdOld.keys()].map(mdKey) : oldGroups().map(oldKey)) S.openOld.add(k);
+    const top = [...box.querySelectorAll(".ln:not(.old), .mdu:not(.old)")].find((r) => r.offsetTop >= box.scrollTop), y = top && top.offsetTop - box.scrollTop;
+    drawOld();
+    if (top) box.scrollTop = top.offsetTop - y; // what's on screen stays put
+  }
+  function drawOld() {
+    const box = $("code");
+    box.querySelectorAll(".ln.old, .mdu.old").forEach((r) => r.remove());
+    box.querySelectorAll(".ln.open, .mdu.open").forEach((r) => r.classList.remove("open"));
+    if (!S.view) return;
+    if (box.classList.contains("md")) { // the block's previous version, rendered, above it
+      for (const [line, was] of S.mdOld || []) {
+        const u = S.openOld.has(mdKey(line)) && box.querySelector('.mdu[data-line="' + line + '"]'); if (!u) continue;
+        const o = el("div", "mdu old"); o.dataset.of = line; o.title = "Before this change. Click the − to hide it";
+        const bd = el("div", "bd"), li = u.querySelector(".bd > .li");
+        if (li) { // a list item: laid out like the new one, its marker left off the old text
+          const w = li.cloneNode(false), lb = el("div", "lb"); lb.innerHTML = oldMdHtml(was, true);
+          w.append(li.querySelector(".mk2").cloneNode(true), lb); bd.append(w);
+        } else bd.innerHTML = oldMdHtml(was, false); // sanitized, like every block
+        markRanges(li ? bd.querySelector(".lb") : bd, changedRanges((u.querySelector(".bd .lb") || u.querySelector(".bd")).textContent, (bd.querySelector(".lb") || bd).textContent)); // the words this change removed
+        o.append(el("div", "gl", "−"), bd); u.before(o); u.classList.add("open");
+      }
+      return;
+    }
+    for (const k of S.openOld) {
+      if (!k.startsWith(S.view.path + " ")) continue;
+      const g = oldGroup(Number(k.slice(S.view.path.length + 1)));
+      if (!g.length || oldKey(g[0]) !== k) continue;
+      if (!box.querySelector('.ln[data-n="' + g[0] + '"]')) continue;
+      let at = null; // old lines go right above their run of rewritten lines, after any new line before it
+      for (const m of g) {
+        box.querySelector('.ln[data-n="' + m + '"]').classList.add("open");
+        if (!isMod(m)) continue;
+        if (!isMod(m - 1) || m === g[0]) at = box.querySelector('.ln[data-n="' + m + '"]');
+        const was = S.viewPair.get(m), now = S.viewLines[m - S.viewFirst] || "";
+        const row = el("div", "ln old"); row.dataset.of = m; row.title = "Before this change. Click the bar or the − to hide it";
+        const tx = el("span", "tx"), h = hl(was, S.viewLang);
+        if (h != null) tx.innerHTML = h || " "; else tx.textContent = was || " ";
+        markRanges(tx, changedRanges(now, was)); // the words this change removed
+        row.append(el("span", "mk"), el("span", "no", "−"), tx);
+        at.before(row);
+      }
+    }
+  }
+  $("code").addEventListener("click", (e) => {
+    const u = e.target.closest(".mdu");
+    if (u && e.target.matches(".gl")) {
+      const line = Number(u.dataset.of || u.dataset.line); if (!S.mdOld || !S.mdOld.has(line)) return;
+      const k = mdKey(line); S.openOld.has(k) ? S.openOld.delete(k) : S.openOld.add(k);
+      const box = $("code"), now = box.querySelector('.mdu[data-line="' + line + '"]'), y = now.offsetTop - box.scrollTop;
+      drawOld(); box.scrollTop = now.offsetTop - y; // the clicked block stays put
+      return;
+    }
+    const r = e.target.closest(".ln"); if (!r || !e.target.matches(".mk, .no")) return;
+    const n = Number(r.dataset.n || r.dataset.of);
+    if (oldGroup(n).length) toggleOld(n);
+  });
+
+  // ---------- back and forward between files ----------
+  const hist = { back: [], fwd: [] }; let histMove = false;
+  const here = () => ({ ...S.viewArg, start: S.view.start, end: S.view.end, top: $("code").scrollTop });
+  function renderHist() { $("navBack").disabled = !hist.back.length; $("navFwd").disabled = !hist.fwd.length; }
+  function goHist(from, to) {
+    const v = from.pop(); if (!v) return;
+    if (S.view) to.push(here());
+    histMove = true; const ok = show(v); histMove = false;
+    if (ok) $("code").scrollTop = v.top;
+    renderHist();
+  }
+  $("navBack").onclick = () => goHist(hist.back, hist.fwd);
+  $("navFwd").onclick = () => goHist(hist.fwd, hist.back);
+
+  // ---------- read aloud ----------
+  // Right-click the code: read the selection, from that line on, or the whole file, word for word and with no comment.
+  let readGen = 0, ctxPop = null;
+  function closeCtx() { if (ctxPop) { ctxPop.remove(); ctxPop = null; } }
+  const rowsText = (rows) => rows.map((r) => (r.querySelector(".tx, .bd") || r).innerText).join("\n");
+  function chunks(text, max = 1800) { // speak() takes 2000 characters at most
+    const out = []; let cur = "";
+    for (const l of text.split("\n").filter((x) => /[\p{L}\p{N}]/u.test(x)).flatMap((x) => x.match(new RegExp(".{1," + max + "}", "g")))) {
+      if (cur && cur.length + l.length + 1 > max) { out.push(cur); cur = ""; }
+      cur += (cur ? "\n" : "") + l;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  async function readAloud(text) {
+    if (!tts) { say("sys", "Reading aloud is turned off for this page. Turn it on in the page's Permissions menu."); return; }
+    const gen = ++readGen; setStatus("Reading aloud");
+    for (const c of chunks(text)) if (gen !== readGen || !(await speak(c))) return; // Stop, or another reading, ends it
+    if (gen === readGen) setStatus("Ready");
+  }
+  // The row's text from the start of the word under (x, y) to the row's end; null when not over text.
+  function fromWord(row, x, y) {
+    const cp = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
+    const cr = !cp && document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+    let node = cp ? cp.offsetNode : cr && cr.startContainer, off = cp ? cp.offset : cr && cr.startOffset;
+    const body = row.querySelector(".tx, .bd");
+    if (!node || node.nodeType !== 3 || !body || !body.contains(node)) return null;
+    while (off > 0 && /[\p{L}\p{N}_'’-]/u.test(node.data[off - 1])) off--; // shortcut: a word split across highlight spans starts at the span
+    const r = document.createRange(); r.setStart(node, off); r.setEnd(body, body.childNodes.length);
+    return r.toString();
+  }
+  $("code").addEventListener("contextmenu", (e) => {
+    const box = $("code"), rows = [...box.querySelectorAll(".ln:not(.old), .mdu:not(.old)")];
+    if (e.shiftKey || !S.view || !rows.length) return; // Shift+right-click keeps the browser's own menu
+    e.preventDefault(); closeCtx(); closeTocPop();
+    const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
+    const row = e.target.closest(".ln, .mdu"), from = rows.indexOf(row);
+    const items = [];
+    if (box.classList.contains("md") ? S.mdOld && S.mdOld.size : oldGroups().length) items.push(oldOpen() ? ["Hide the previous versions in this file", () => allOld(false)] : ["Show the previous versions in this file", () => allOld(true)]);
+    if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
+    const word = row && fromWord(row, e.clientX, e.clientY);
+    if (word) items.push(["Read aloud from this word", () => readAloud(word + "\n" + rowsText(rows.slice(from + 1)))]);
+    if (from > 0) items.push([box.classList.contains("md") ? "Read aloud from this section" : "Read aloud from this line", () => readAloud(rowsText(rows.slice(from)))]);
+    items.push(["Read the whole file aloud", () => readAloud(rowsText(rows))]);
+    ctxPop = el("div", "tocpop ctxmenu"); ctxPop.setAttribute("role", "menu");
+    for (const [t, run] of items) { const b = el("button", "it", t); b.type = "button"; b.setAttribute("role", "menuitem"); b.onclick = () => { closeCtx(); run(); }; ctxPop.append(b); }
+    ctxPop.append(el("div", "hint", "Shift+right-click for the browser's menu"));
+    document.body.append(ctxPop);
+    ctxPop.style.left = Math.min(e.clientX, innerWidth - ctxPop.offsetWidth - 8) + "px"; ctxPop.style.top = Math.min(e.clientY, innerHeight - ctxPop.offsetHeight - 8) + "px";
+    ctxPop.querySelector("button").focus();
+  });
+  $("code").addEventListener("scroll", closeCtx, { passive: true });
 
   // ---------- answering ----------
   function context() {
@@ -1361,7 +1571,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const box = $("code"); box.textContent = "";
       const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
-      $("path").textContent = "No code on screen"; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true;
+      $("path").textContent = "No code on screen"; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true; $("play").classList.remove("old"); $("tocBtn").classList.remove("old"); hist.back = []; hist.fwd = []; renderHist();
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData();
         // A reload with new commits: redraw what's on screen from the new files, where it was scrolled to.
         if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; }
@@ -1387,7 +1597,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = isTour(S.pr) ? S.pr.repo + " @ " + (S.pr.ref || "") + " " + String(S.pr.sha || "").slice(0, 7) : S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
       const st = $("prState"), name = { open: "Open", merged: "Merged", closed: "Closed" }[S.pr.state];
       st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || "";
-      $("tourOld").hidden = !tourOld(S.pr); }
+      const old = tourOld(S.pr); $("tourOld").hidden = !old; $("play").classList.toggle("old", old); $("tocBtn").classList.toggle("old", old); }
     // Snapshots arrive in any order: wait until the first stop's file is here.
     if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); }
   }
