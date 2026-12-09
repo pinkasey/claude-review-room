@@ -175,7 +175,9 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .ln.chg .mk, .ln.chg .no, .ln.open .mk, .ln.open .no, .ln.old .mk, .ln.old .no { cursor: pointer; }
 .ln.chg:hover .mk, .ln.chg.open .mk { box-shadow: 0 0 0 1px var(--mod-mark); }
 .ln.old { background: var(--removed); } .ln.old .mk { background: var(--danger); } .ln.old .no { color: var(--danger); }
-.ln.old .wd { background: var(--removed-word); }
+.ln.old .wd, .mdu.old .wd { background: var(--removed-word); }
+.mdu.old { background: var(--removed); } .mdu.old .gl { border-right-color: var(--danger); color: var(--danger); cursor: pointer; font-size: 14px; }
+.mdu.has-old .gl { cursor: pointer; }
 .ln.add { background: var(--added); } .ln.add .mk { background: var(--added-mark); }
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 /* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
@@ -495,7 +497,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const box = $("code"), row = box.querySelector(".ln");
     if (S.view && box.classList.contains("md")) {
       const r = box.getBoundingClientRect();
-      const vis = [...box.querySelectorAll(".mdu")].filter((u) => { const b = u.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; });
+      const vis = [...box.querySelectorAll(".mdu:not(.old)")].filter((u) => { const b = u.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom; });
       if (vis.length) S.seen = { start: Number(vis[0].dataset.line), end: Number(vis[vis.length - 1].dataset.end) };
       clearTimeout(seenTimer); seenTimer = setTimeout(savePosition, 1000);
       return;
@@ -655,6 +657,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const i = blocks.findIndex((b) => b.line > c);
       cutAt.set(i < 0 ? blocks.length : i, true);
     }
+    // A block's previous version: its source with each rewritten line put back and the new lines left out.
+    S.mdOld = new Map();
+    for (const b of blocks) {
+      let any = false; const was = [];
+      for (let n = b.line; n <= b.end; n++) { const k = kind.get(n); if (k === "mod" && pair.has(n)) { any = true; was.push(pair.get(n)); } else if (k !== "new") was.push(srcLines[n - 1] || ""); }
+      if (any) S.mdOld.set(b.line, was.join("\n"));
+    }
     const v = S.view, mark = '<div class="md-cut" title="The pull request removed text here. Switch to Code to see the file."><span>removed</span></div>';
     const html = blocks.map((b, i) => {
       let st = "";
@@ -664,8 +673,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (b.type === "table" && st === "mod") st = ""; // a table shows its changes on its rows and cells, not as one block
       if (b.cut) st = "mod";
       const hit = b.line <= v.end && b.end >= v.start;
-      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
-        + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
+      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (S.mdOld.has(b.line) ? " has-old" : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
+        + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + (S.mdOld.has(b.line) ? "Click to see the previous version. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
         + '<div class="bd">' + b.html + "</div></div>";
     }).join("") + (cutAt.has(blocks.length) ? mark : "");
     box.innerHTML = (whole ? '<div class="md-banner">New file in this pull request.</div>' : "") + html;
@@ -696,12 +705,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     // The page can't load outside images: show their alt text. Links open in a new tab.
     box.querySelectorAll(".bd img").forEach((im) => { const t = document.createElement("span"); t.className = "md-img"; t.textContent = "Image: " + (im.getAttribute("alt") || im.getAttribute("src") || ""); im.replaceWith(t); });
     box.querySelectorAll(".bd a[href]").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+    drawOld();
     const first = box.querySelector(".mdu.hl");
     box.scrollTop = first ? Math.max(0, first.offsetTop - box.clientHeight * 0.25) : 0;
   }
   // ---------- previous / next change ----------
   // A change is a run of changed lines (or Markdown blocks, or a "removed" marker) in the code pane.
-  const CHANGED = ".ln.old, .ln.add, .ln.chg, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
+  const CHANGED = ".ln.old, .ln.add, .ln.chg, .mdu.old, .mdu.new, .mdu.mod, .mdu.has-chg, .md-cut";
   let curChange = null, jumpTop = -1; // the change last jumped to, while the pane hasn't been scrolled since
   function goChange(dir) {
     const box = $("code");
@@ -914,6 +924,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // ---------- previous version of rewritten lines ----------
   // Click a rewritten (orange) line's bar or number: its run of changed lines, up to 10, shows the old text of the
   // rewritten ones above it in red, like a diff. The same click hides it. The right-click menu does the whole file.
+  // In the Markdown preview, a changed block's line numbers show the block as it was, rendered, above it.
   S.openOld = new Set(); // path + " " + first line of each open run
   const isMod = (m) => !!S.viewKinds && S.viewKinds.get(m) === "mod" && S.viewPair.has(m);
   const isChg = (m) => !!S.viewKinds && S.viewKinds.has(m);
@@ -937,19 +948,35 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     for (let i = 0; i < S.viewLines.length; i++) { const g = oldGroup(S.viewFirst + i); if (g.length && g[0] === S.viewFirst + i) out.push(g[0]); }
     return out;
   }
+  const mdKey = (line) => S.view.path + " md " + line; // a Markdown block, by its first line
   const oldOpen = () => [...S.openOld].some((k) => k.startsWith(S.view.path + " "));
   function allOld(on) { // the right-click menu: every change in the file at once
     for (const k of [...S.openOld]) if (k.startsWith(S.view.path + " ")) S.openOld.delete(k);
-    if (on) for (const n of oldGroups()) S.openOld.add(oldKey(n));
-    const box = $("code"), top = [...box.querySelectorAll(".ln:not(.old)")].find((r) => r.offsetTop >= box.scrollTop), y = top && top.offsetTop - box.scrollTop;
+    const box = $("code"), md = box.classList.contains("md");
+    if (on) for (const k of md ? [...S.mdOld.keys()].map(mdKey) : oldGroups().map(oldKey)) S.openOld.add(k);
+    const top = [...box.querySelectorAll(".ln:not(.old), .mdu:not(.old)")].find((r) => r.offsetTop >= box.scrollTop), y = top && top.offsetTop - box.scrollTop;
     drawOld();
     if (top) box.scrollTop = top.offsetTop - y; // what's on screen stays put
   }
   function drawOld() {
     const box = $("code");
-    box.querySelectorAll(".ln.old").forEach((r) => r.remove());
-    box.querySelectorAll(".ln.open").forEach((r) => r.classList.remove("open"));
-    if (!S.view || box.classList.contains("md")) return;
+    box.querySelectorAll(".ln.old, .mdu.old").forEach((r) => r.remove());
+    box.querySelectorAll(".ln.open, .mdu.open").forEach((r) => r.classList.remove("open"));
+    if (!S.view) return;
+    if (box.classList.contains("md")) { // the block's previous version, rendered, above it
+      for (const [line, was] of S.mdOld || []) {
+        const u = S.openOld.has(mdKey(line)) && box.querySelector('.mdu[data-line="' + line + '"]'); if (!u) continue;
+        const o = el("div", "mdu old"); o.dataset.of = line; o.title = "Before this change. Click the − to hide it";
+        const bd = el("div", "bd"), li = u.querySelector(".bd > .li");
+        if (li) { // a list item: laid out like the new one, its marker left off the old text
+          const w = li.cloneNode(false), lb = el("div", "lb"); lb.innerHTML = mdHtml(window.marked.lexer(was.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/, "")));
+          w.append(li.querySelector(".mk2").cloneNode(true), lb); bd.append(w);
+        } else bd.innerHTML = mdHtml(window.marked.lexer(was)); // sanitized, like every block
+        markRanges(bd, changedRanges(u.querySelector(".bd").textContent, bd.textContent)); // the words this change removed
+        o.append(el("div", "gl", "−"), bd); u.before(o); u.classList.add("open");
+      }
+      return;
+    }
     for (const k of S.openOld) {
       if (!k.startsWith(S.view.path + " ")) continue;
       const g = oldGroup(Number(k.slice(S.view.path.length + 1)));
@@ -971,6 +998,14 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
   }
   $("code").addEventListener("click", (e) => {
+    const u = e.target.closest(".mdu");
+    if (u && e.target.matches(".gl")) {
+      const line = Number(u.dataset.of || u.dataset.line); if (!S.mdOld || !S.mdOld.has(line)) return;
+      const k = mdKey(line); S.openOld.has(k) ? S.openOld.delete(k) : S.openOld.add(k);
+      const box = $("code"), now = box.querySelector('.mdu[data-line="' + line + '"]'), y = now.offsetTop - box.scrollTop;
+      drawOld(); box.scrollTop = now.offsetTop - y; // the clicked block stays put
+      return;
+    }
     const r = e.target.closest(".ln"); if (!r || !e.target.matches(".mk, .no")) return;
     const n = Number(r.dataset.n || r.dataset.of);
     if (oldGroup(n).length) toggleOld(n);
@@ -1022,13 +1057,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     return r.toString();
   }
   $("code").addEventListener("contextmenu", (e) => {
-    const box = $("code"), rows = [...box.querySelectorAll(".ln:not(.old), .mdu")];
+    const box = $("code"), rows = [...box.querySelectorAll(".ln:not(.old), .mdu:not(.old)")];
     if (e.shiftKey || !S.view || !rows.length) return; // Shift+right-click keeps the browser's own menu
     e.preventDefault(); closeCtx(); closeTocPop();
     const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
     const row = e.target.closest(".ln, .mdu"), from = rows.indexOf(row);
     const items = [];
-    if (!box.classList.contains("md") && oldGroups().length) items.push(oldOpen() ? ["Hide the previous versions in this file", () => allOld(false)] : ["Show the previous versions in this file", () => allOld(true)]);
+    if (box.classList.contains("md") ? S.mdOld && S.mdOld.size : oldGroups().length) items.push(oldOpen() ? ["Hide the previous versions in this file", () => allOld(false)] : ["Show the previous versions in this file", () => allOld(true)]);
     if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
     const word = row && fromWord(row, e.clientX, e.clientY);
     if (word) items.push(["Read aloud from this word", () => readAloud(word + "\n" + rowsText(rows.slice(from + 1)))]);
