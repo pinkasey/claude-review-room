@@ -608,8 +608,17 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // Character ranges of b that a word-level LCS with a doesn't keep: the text a rewritten line added or changed.
   const TOKENS = /"(?:[^"\\\n]|\\.)*"|\w+|\s+|[^\w\s]/g; // a "string" is one token, so its quotes move with it
   function changedRanges(a, b) {
-    const A = a.match(TOKENS) || [], B = b.match(TOKENS) || [];
-    if (A.length * B.length > 40000) return [[0, b.length]]; // shortcut: very long lines get no word detail
+    let A = a.match(TOKENS) || [], B = b.match(TOKENS) || [];
+    // The tokens both share at the start and at the end are unchanged: only the middle needs the LCS.
+    let pre = 0; while (pre < A.length && pre < B.length && A[pre] === B[pre]) pre++;
+    let suf = 0; while (suf < A.length - pre && suf < B.length - pre && A[A.length - 1 - suf] === B[B.length - 1 - suf]) suf++;
+    const skip = B.slice(0, pre).join("").length; A = A.slice(pre, A.length - suf); B = B.slice(pre, B.length - suf);
+    if (A.length * B.length > 40000) { const n = B.join("").length; return n ? [[skip, skip + n]] : []; } // shortcut: a long rewritten middle is marked whole
+    const out = lcsRanges(A, B).map(([x, y]) => [x + skip, y + skip]), full = b;
+    for (let k = out.length - 1; k > 0; k--) if (/^[^\w"']{1,3}$/.test(full.slice(out[k - 1][1], out[k][0]))) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
+    return out.filter(([x, y]) => full.slice(x, y).trim());
+  }
+  function lcsRanges(A, B) { // ranges, in B's joined text, of B's tokens a word-level LCS with A doesn't keep
     const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
     for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--)
       L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -620,9 +629,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       else { const last = out[out.length - 1]; if (last && last[1] === pos) last[1] += B[j].length; else out.push([pos, pos + B[j].length]); }
       pos += B[j].length; j++;
     }
-    // Like GitHub: a short run of punctuation or spaces between two changes counts as changed, so "(" and "); " don't split a mark.
-    for (let k = out.length - 1; k > 0; k--) if (/^[^\w"']{1,3}$/.test(b.slice(out[k - 1][1], out[k][0]))) { out[k - 1][1] = out[k][1]; out.splice(k, 1); }
-    return out.filter(([x, y]) => b.slice(x, y).trim());
+    return out; // Like GitHub, the caller joins changes split by a short run of punctuation or spaces
   }
   // Wraps those ranges of el's text in .wd spans, across the syntax highlighter's spans.
   function markRanges(el, ranges) {
