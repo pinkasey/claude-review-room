@@ -954,17 +954,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (!k.startsWith(S.view.path + " ")) continue;
       const g = oldGroup(Number(k.slice(S.view.path.length + 1)));
       if (!g.length || oldKey(g[0]) !== k) continue;
-      const first = box.querySelector('.ln[data-n="' + g[0] + '"]'); if (!first) continue;
+      if (!box.querySelector('.ln[data-n="' + g[0] + '"]')) continue;
+      let at = null; // old lines go right above their run of rewritten lines, after any new line before it
       for (const m of g) {
         box.querySelector('.ln[data-n="' + m + '"]').classList.add("open");
         if (!isMod(m)) continue;
+        if (!isMod(m - 1) || m === g[0]) at = box.querySelector('.ln[data-n="' + m + '"]');
         const was = S.viewPair.get(m), now = S.viewLines[m - S.viewFirst] || "";
         const row = el("div", "ln old"); row.dataset.of = m; row.title = "Before this change. Click the bar or the − to hide it";
         const tx = el("span", "tx"), h = hl(was, S.viewLang);
         if (h != null) tx.innerHTML = h || " "; else tx.textContent = was || " ";
         markRanges(tx, changedRanges(now, was)); // the words this change removed
         row.append(el("span", "mk"), el("span", "no", "−"), tx);
-        first.before(row);
+        at.before(row);
       }
     }
   }
