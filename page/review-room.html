@@ -933,15 +933,28 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     for (const c of chunks(text)) if (gen !== readGen || !(await speak(c))) return; // Stop, or another reading, ends it
     if (gen === readGen) setStatus("Ready");
   }
+  // The row's text from the start of the word under (x, y) to the row's end; null when not over text.
+  function fromWord(row, x, y) {
+    const cp = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
+    const cr = !cp && document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+    let node = cp ? cp.offsetNode : cr && cr.startContainer, off = cp ? cp.offset : cr && cr.startOffset;
+    const body = row.querySelector(".tx, .bd");
+    if (!node || node.nodeType !== 3 || !body || !body.contains(node)) return null;
+    while (off > 0 && /[\p{L}\p{N}_'’-]/u.test(node.data[off - 1])) off--; // shortcut: a word split across highlight spans starts at the span
+    const r = document.createRange(); r.setStart(node, off); r.setEnd(body, body.childNodes.length);
+    return r.toString();
+  }
   $("code").addEventListener("contextmenu", (e) => {
     const box = $("code"), rows = [...box.querySelectorAll(".ln, .mdu")];
     if (e.shiftKey || !S.view || !rows.length) return; // Shift+right-click keeps the browser's own menu
     e.preventDefault(); closeCtx(); closeTocPop();
     const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
-    const from = rows.indexOf(e.target.closest(".ln, .mdu"));
+    const row = e.target.closest(".ln, .mdu"), from = rows.indexOf(row);
     const items = [];
     if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
-    if (from > 0) items.push(["Read aloud from here", () => readAloud(rowsText(rows.slice(from)))]);
+    const word = row && fromWord(row, e.clientX, e.clientY);
+    if (word) items.push(["Read aloud from this word", () => readAloud(word + "\n" + rowsText(rows.slice(from + 1)))]);
+    if (from > 0) items.push([box.classList.contains("md") ? "Read aloud from this section" : "Read aloud from this line", () => readAloud(rowsText(rows.slice(from)))]);
     items.push(["Read the whole file aloud", () => readAloud(rowsText(rows))]);
     ctxPop = el("div", "tocpop ctxmenu"); ctxPop.setAttribute("role", "menu");
     for (const [t, run] of items) { const b = el("button", "it", t); b.type = "button"; b.setAttribute("role", "menuitem"); b.onclick = () => { closeCtx(); run(); }; ctxPop.append(b); }
