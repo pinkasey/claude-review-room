@@ -138,7 +138,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .warn { position: relative; display: inline-flex; }
 .warn > button { border: 0; background: none; color: var(--mod-mark); font-size: 16px; padding: 0 2px; cursor: help; }
 .warn .tip { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 260px; background: var(--fg); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 40; }
-.warn:hover .tip, .warn:focus-within .tip, .warn.open .tip { display: block; }
+.warn:hover .tip, .warn:focus-within .tip { display: block; }
 .ctxmenu { width: max-content; max-width: 300px; padding: 4px; font-size: 13px; }
 .ctxmenu .it { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; color: inherit; }
 .ctxmenu .it:hover, .ctxmenu .it:focus-visible { background: var(--you); }
@@ -360,9 +360,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <span class="status" id="status">Ready</span>
   <div class="navgrp"><div class="navbtns">
   <button class="btn" id="prev" type="button" title="Previous stop (←)" aria-label="Previous stop">←</button>
+  <span class="warn" id="tourOld" hidden><button type="button" id="tourOldBtn" aria-label="Update the tour: it was written for an older commit" aria-describedby="tourOldTip">⚠</button><span class="tip" id="tourOldTip" role="tooltip">This tour was written for an older commit, so some stops may not match the code. Click to have Claude Code update it.</span></span>
   <span class="split"><button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button><button class="btn" id="tocBtn" type="button" title="Jump to a stop" aria-label="Jump to a stop" aria-haspopup="true" aria-expanded="false" disabled>▴</button></span>
   <button class="btn" id="next" type="button" title="Next stop (→)" aria-label="Next stop">→</button>
-  <span class="warn" id="tourOld" hidden><button type="button" id="tourOldBtn" aria-label="Tour from an older commit" aria-describedby="tourOldTip">⚠</button><span class="tip" id="tourOldTip" role="tooltip">This tour was written for an older commit, so some stops may not match the code.</span></span>
   </div><div class="tline" id="tline" role="group" aria-label="Tour stops" hidden></div></div>
   <button class="btn" id="pause" type="button" title="Pause or resume speech (Space while Claude speaks)" disabled>Pause</button>
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
@@ -895,9 +895,15 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     document.body.append(tocPop); tocList(tocPop, closeTocPop); $("tocBtn").setAttribute("aria-expanded", "true");
     const on = tocPop.querySelector(".on") || tocPop.querySelector(".it"); if (on) { on.scrollIntoView({ block: "nearest" }); on.focus(); }
   };
-  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); if (ctxPop && !ctxPop.contains(e.target)) closeCtx(); if (!$("tourOld").contains(e.target)) $("tourOld").classList.remove("open"); });
+  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); if (ctxPop && !ctxPop.contains(e.target)) closeCtx(); });
   document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (tocPop) { closeTocPop(); $("tocBtn").focus(); } if (ctxPop) closeCtx(); }, true);
-  $("tourOldBtn").onclick = () => $("tourOld").classList.toggle("open"); // the tip on click too, for touch screens
+  $("tourOldBtn").onclick = async () => {
+    const k = S.key + " tour";
+    if (S.requested[k] && Date.now() - S.requested[k] < 3 * 60000) { say("sys", "Claude Code is already updating the tour."); return; }
+    if (await toClaudeCode("[Review Room] Update " + (isTour(S.pr) ? "tour " + S.key : "the tour of pull request " + S.pr.repo + "#" + S.pr.number) + " to its current commit." + forSession(), true)) {
+      S.requested[k] = Date.now(); say("sys", "Asked Claude Code to update the tour. The ⚠ goes away when it's done."); setStatus("Updating the tour");
+    }
+  };
 
   // ---------- back and forward between files ----------
   const hist = { back: [], fwd: [] }; let histMove = false;
