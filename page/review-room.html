@@ -133,7 +133,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .histnav .iconbtn:disabled { opacity: .4; cursor: default; }
 .split { display: inline-flex; }
 .split .btn:first-child { border-radius: 6px 0 0 6px; }
-.navbtns .split .btn + .btn { border-left: 0; border-radius: 0 6px 6px 0; padding: 2px 6px; }
+.navbtns .split .btn + .btn { border-left: 0; border-radius: 0 6px 6px 0; padding: 2px 6px; display: inline-flex; align-items: center; }
 #play.old, #tocBtn.old { color: var(--mod-mark); font-weight: 600; }
 .warn { position: relative; display: inline-flex; }
 .warn > button { border: 0; background: none; color: var(--mod-mark); font-size: 16px; padding: 0 2px; cursor: help; }
@@ -361,7 +361,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <div class="navgrp"><div class="navbtns">
   <button class="btn" id="prev" type="button" title="Previous stop (←)" aria-label="Previous stop">←</button>
   <span class="warn" id="tourOld" hidden><button type="button" id="tourOldBtn" aria-label="Update the tour: it was written for an older commit" aria-describedby="tourOldTip">⚠</button><span class="tip" id="tourOldTip" role="tooltip">This tour was written for an older commit, so some stops may not match the code. Click to have Claude Code update it.</span></span>
-  <span class="split"><button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button><button class="btn" id="tocBtn" type="button" title="Jump to a stop" aria-label="Jump to a stop" aria-haspopup="true" aria-expanded="false" disabled>▴</button></span>
+  <span class="split"><button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button><button class="btn" id="tocBtn" type="button" title="Jump to a stop" aria-label="Jump to a stop" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
   <button class="btn" id="next" type="button" title="Next stop (→)" aria-label="Next stop">→</button>
   </div><div class="tline" id="tline" role="group" aria-label="Tour stops" hidden></div></div>
   <button class="btn" id="pause" type="button" title="Pause or resume speech (Space while Claude speaks)" disabled>Pause</button>
