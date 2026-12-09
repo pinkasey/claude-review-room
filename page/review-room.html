@@ -1690,6 +1690,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (state === "paused") setStatus("Paused. Space to resume");
       else if (state === "speaking") setStatus("Speaking");
       else if (state === "idle" && reason === "time_limit") setStatus("Paused too long, so the reading ended. Press Repeat");
+      else if (state === "idle" && reason && !["completed", "stopped", "replaced"].includes(reason)) setStatus("Speech ended (" + reason + ")"); // shows why, e.g. the viewer's Stop or Escape
     });
     if (!tts || !dict) say("sys", (!tts && !dict ? "Voice (speaking and listening) isn't" : !tts ? "Speaking isn't" : "Listening isn't") + " available in this view. It works in Chrome or Edge on a computer; the Claude mobile apps, Safari and Firefox don't support it. You can still type, and read my answers here.");
     wirePins();
