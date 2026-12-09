@@ -127,10 +127,22 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .pane-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); min-width: 0; }
 .path { font-family: var(--mono); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.tourold { font-size: 12px; font-weight: 600; color: var(--mod-mark); white-space: nowrap; }
-.stopnum { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 2px 6px; border-radius: 6px; }
-.stopnum.has-toc { cursor: pointer; border: 1px solid var(--line); }
-.stopnum.has-toc::after { content: " ▾"; }
+.grow { margin-left: auto; }
+.histnav { display: inline-flex; gap: 2px; flex: none; }
+.histnav .iconbtn { font-size: 15px; line-height: 1.3; padding: 0 7px; }
+.histnav .iconbtn:disabled { opacity: .4; cursor: default; }
+.split { display: inline-flex; }
+.split .btn:first-child { border-radius: 6px 0 0 6px; }
+.navbtns .split .btn + .btn { border-left: 0; border-radius: 0 6px 6px 0; padding: 2px 6px; }
+#play.old, #tocBtn.old { color: var(--mod-mark); font-weight: 600; }
+.warn { position: relative; display: inline-flex; }
+.warn > button { border: 0; background: none; color: var(--mod-mark); font-size: 16px; padding: 0 2px; cursor: help; }
+.warn .tip { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 260px; background: var(--fg); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 40; }
+.warn:hover .tip, .warn:focus-within .tip, .warn.open .tip { display: block; }
+.ctxmenu { width: max-content; max-width: 300px; padding: 4px; font-size: 13px; }
+.ctxmenu .it { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 10px; border-radius: 6px; color: inherit; }
+.ctxmenu .it:hover, .ctxmenu .it:focus-visible { background: var(--you); }
+.ctxmenu .hint { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 4px; }
 /* Table of contents of a tour: the Tour tab, the stop counter's menu, and the timeline share one list. */
 .toc { font-size: 13px; padding: 4px; }
 .toc .ch { padding: 10px 8px 2px; font-size: 12px; font-weight: 600; display: flex; gap: 8px; }
@@ -273,7 +285,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
   <section class="pane" aria-label="Code">
-    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="path" id="path">No code on screen</span><button class="stopnum" id="stopNum" type="button" aria-haspopup="true" aria-expanded="false" disabled></button><span class="tourold" id="tourOld" title="The pull request has commits the tour wasn't written for, so some stops may not match the code" hidden>Tour from an older commit</span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
+    <div class="pane-head"><button class="iconbtn" id="showFiles" type="button" title="Show the file list (F)" aria-label="Show the file list" hidden>☰</button><span class="histnav"><button class="iconbtn" id="navBack" type="button" title="Back to where you were" aria-label="Back" disabled>‹</button><button class="iconbtn" id="navFwd" type="button" title="Forward" aria-label="Forward" disabled>›</button></span><span class="path" id="path">No code on screen</span><span class="grow"></span><span class="chnav" id="chNav" hidden><button type="button" id="chPrev" title="Previous change ([)">↑ Prev</button><button type="button" id="chNext" title="Next change (])">↓ Next</button></span><span class="mdmode" id="mdMode" role="group" aria-label="How to show this Markdown file" hidden><button type="button" id="mdCode" aria-pressed="false">Code</button><button type="button" id="mdPreview" aria-pressed="true">Preview</button></span><button class="iconbtn" id="showTalk" type="button" title="Show the conversation (C)" aria-label="Show the conversation" hidden>«</button></div>
     <div class="code" id="code"><div class="empty">Loading…</div></div>
   </section>
   <section class="pane" id="talkPane" aria-label="Conversation">
@@ -348,8 +360,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <span class="status" id="status">Ready</span>
   <div class="navgrp"><div class="navbtns">
   <button class="btn" id="prev" type="button" title="Previous stop (←)" aria-label="Previous stop">←</button>
-  <button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button>
+  <span class="split"><button class="btn" id="play" type="button" title="Start the tour, or repeat this stop">Start tour</button><button class="btn" id="tocBtn" type="button" title="Jump to a stop" aria-label="Jump to a stop" aria-haspopup="true" aria-expanded="false" disabled>▴</button></span>
   <button class="btn" id="next" type="button" title="Next stop (→)" aria-label="Next stop">→</button>
+  <span class="warn" id="tourOld" hidden><button type="button" id="tourOldBtn" aria-label="Tour from an older commit" aria-describedby="tourOldTip">⚠</button><span class="tip" id="tourOldTip" role="tooltip">This tour was written for an older commit, so some stops may not match the code.</span></span>
   </div><div class="tline" id="tline" role="group" aria-label="Tour stops" hidden></div></div>
   <button class="btn" id="pause" type="button" title="Pause or resume speech (Space while Claude speaks)" disabled>Pause</button>
   <button class="btn" id="stop" type="button" title="Stop speaking (Esc)">Stop</button>
@@ -357,7 +370,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.1.0</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.2.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -439,6 +452,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (view.code != null) { lines = String(view.code).split("\n"); first = Number(view.codeStart) || 1; }
     else if (f) { lines = String(f.content || "").split("\n"); first = 1; added = new Set(f.added || []); }
     else { say("sys", "Can't show " + view.path + (isTour(S.pr) ? ": it isn't loaded yet. Click it in the file list to have Claude Code load it." : ": it isn't loaded.")); return false; }
+    if (!histMove && S.view && S.view.path !== (f ? f.path : view.path)) { hist.back.push(here()); hist.back = hist.back.slice(-50); hist.fwd = []; renderHist(); }
+    S.viewArg = view;
     S.view = { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
     S.viewLines = lines; S.viewFirst = first; S.viewAdded = added; S.seen = null;
     $("path").textContent = S.view.path + ":" + S.view.start + "–" + S.view.end;
@@ -853,9 +868,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   function renderToc() {
     const n = S.steps.length, cur = S.steps[S.step];
-    const sn = $("stopNum");
-    sn.textContent = !n ? "" : cur ? "Stop " + (S.step + 1) + " of " + n + " · " + stopTitle(cur) : n + " stops";
-    sn.disabled = !n; sn.classList.toggle("has-toc", !!n); sn.title = n ? "All the stops of the tour" : "";
+    const tb = $("tocBtn");
+    tb.disabled = !n; tb.title = !n ? "Jump to a stop" : (cur ? "Stop " + (S.step + 1) + " of " + n : n + " stops") + ": jump to another";
     if (tocPop) tocList(tocPop, closeTocPop);
     const tl = $("tline"); tl.textContent = ""; tl.hidden = n < 2;
     const seen = seenStops();
@@ -871,18 +885,72 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     }
   }
   let tocPop = null;
-  function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("stopNum").setAttribute("aria-expanded", "false"); } }
-  $("stopNum").onclick = (e) => {
+  function closeTocPop() { if (tocPop) { tocPop.remove(); tocPop = null; $("tocBtn").setAttribute("aria-expanded", "false"); } }
+  $("tocBtn").onclick = (e) => {
     e.stopPropagation();
     if (tocPop) { closeTocPop(); return; }
-    const r = $("stopNum").getBoundingClientRect();
+    const r = $("play").getBoundingClientRect(); // opens upward from the bar, aligned with the Start tour button
     tocPop = el("div", "tocpop toc"); tocPop.setAttribute("role", "menu");
-    tocPop.style.top = r.bottom + 6 + "px"; tocPop.style.left = Math.max(16, Math.min(r.right, innerWidth - 16) - Math.min(360, innerWidth - 32)) + "px";
-    document.body.append(tocPop); tocList(tocPop, closeTocPop); $("stopNum").setAttribute("aria-expanded", "true");
+    tocPop.style.bottom = innerHeight - r.top + 6 + "px"; tocPop.style.left = Math.max(16, Math.min(r.left, innerWidth - 16 - Math.min(360, innerWidth - 32))) + "px";
+    document.body.append(tocPop); tocList(tocPop, closeTocPop); $("tocBtn").setAttribute("aria-expanded", "true");
     const on = tocPop.querySelector(".on") || tocPop.querySelector(".it"); if (on) { on.scrollIntoView({ block: "nearest" }); on.focus(); }
   };
-  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); });
-  document.addEventListener("keydown", (e) => { if (tocPop && e.key === "Escape") { closeTocPop(); $("stopNum").focus(); } }, true);
+  document.addEventListener("click", (e) => { if (tocPop && !tocPop.contains(e.target)) closeTocPop(); if (ctxPop && !ctxPop.contains(e.target)) closeCtx(); if (!$("tourOld").contains(e.target)) $("tourOld").classList.remove("open"); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (tocPop) { closeTocPop(); $("tocBtn").focus(); } if (ctxPop) closeCtx(); }, true);
+  $("tourOldBtn").onclick = () => $("tourOld").classList.toggle("open"); // the tip on click too, for touch screens
+
+  // ---------- back and forward between files ----------
+  const hist = { back: [], fwd: [] }; let histMove = false;
+  const here = () => ({ ...S.viewArg, start: S.view.start, end: S.view.end, top: $("code").scrollTop });
+  function renderHist() { $("navBack").disabled = !hist.back.length; $("navFwd").disabled = !hist.fwd.length; }
+  function goHist(from, to) {
+    const v = from.pop(); if (!v) return;
+    if (S.view) to.push(here());
+    histMove = true; const ok = show(v); histMove = false;
+    if (ok) $("code").scrollTop = v.top;
+    renderHist();
+  }
+  $("navBack").onclick = () => goHist(hist.back, hist.fwd);
+  $("navFwd").onclick = () => goHist(hist.fwd, hist.back);
+
+  // ---------- read aloud ----------
+  // Right-click the code: read the selection, from that line on, or the whole file, word for word and with no comment.
+  let readGen = 0, ctxPop = null;
+  function closeCtx() { if (ctxPop) { ctxPop.remove(); ctxPop = null; } }
+  const rowsText = (rows) => rows.map((r) => (r.querySelector(".tx, .bd") || r).innerText).join("\n");
+  function chunks(text, max = 1800) { // speak() takes 2000 characters at most
+    const out = []; let cur = "";
+    for (const l of text.split("\n").filter((x) => /[\p{L}\p{N}]/u.test(x)).flatMap((x) => x.match(new RegExp(".{1," + max + "}", "g")))) {
+      if (cur && cur.length + l.length + 1 > max) { out.push(cur); cur = ""; }
+      cur += (cur ? "\n" : "") + l;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  async function readAloud(text) {
+    if (!tts) { say("sys", "Reading aloud is turned off for this page. Turn it on in the page's Permissions menu."); return; }
+    const gen = ++readGen; setStatus("Reading aloud");
+    for (const c of chunks(text)) if (gen !== readGen || !(await speak(c))) return; // Stop, or another reading, ends it
+    if (gen === readGen) setStatus("Ready");
+  }
+  $("code").addEventListener("contextmenu", (e) => {
+    const box = $("code"), rows = [...box.querySelectorAll(".ln, .mdu")];
+    if (e.shiftKey || !S.view || !rows.length) return; // Shift+right-click keeps the browser's own menu
+    e.preventDefault(); closeCtx(); closeTocPop();
+    const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
+    const from = rows.indexOf(e.target.closest(".ln, .mdu"));
+    const items = [];
+    if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
+    if (from > 0) items.push(["Read aloud from here", () => readAloud(rowsText(rows.slice(from)))]);
+    items.push(["Read the whole file aloud", () => readAloud(rowsText(rows))]);
+    ctxPop = el("div", "tocpop ctxmenu"); ctxPop.setAttribute("role", "menu");
+    for (const [t, run] of items) { const b = el("button", "it", t); b.type = "button"; b.setAttribute("role", "menuitem"); b.onclick = () => { closeCtx(); run(); }; ctxPop.append(b); }
+    ctxPop.append(el("div", "hint", "Shift+right-click for the browser's menu"));
+    document.body.append(ctxPop);
+    ctxPop.style.left = Math.min(e.clientX, innerWidth - ctxPop.offsetWidth - 8) + "px"; ctxPop.style.top = Math.min(e.clientY, innerHeight - ctxPop.offsetHeight - 8) + "px";
+    ctxPop.querySelector("button").focus();
+  });
+  $("code").addEventListener("scroll", closeCtx, { passive: true });
 
   // ---------- answering ----------
   function context() {
@@ -1361,7 +1429,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       const box = $("code"); box.textContent = "";
       const msg = document.createElement("div"); msg.className = "empty"; msg.textContent = key ? "Loading…" : "No pull request loaded. Pick one from the menu above."; box.append(msg);
       closedDirs.clear(); renderTree();
-      $("path").textContent = "No code on screen"; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true;
+      $("path").textContent = "No code on screen"; $("play").textContent = "Start tour"; $("prLink").hidden = true; $("prState").hidden = true; $("tourOld").hidden = true; $("play").classList.remove("old"); $("tocBtn").classList.remove("old"); hist.back = []; hist.fwd = []; renderHist();
       if (key && db) unsubFiles = db.collection("prs/" + key + "/files").onSnapshot((q) => { S.files = {}; q.docs.forEach((d) => { S.files[d.id] = d.data(); }); renderTree(); onData();
         // A reload with new commits: redraw what's on screen from the new files, where it was scrolled to.
         if (S.view && fileByPath(S.view.path)) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; }
@@ -1387,7 +1455,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (S.pr) { const a = $("prLink"); a.hidden = false; a.textContent = isTour(S.pr) ? S.pr.repo + " @ " + (S.pr.ref || "") + " " + String(S.pr.sha || "").slice(0, 7) : S.pr.repo + "#" + S.pr.number; a.href = /^https:\/\//.test(S.pr.url || "") ? S.pr.url : "#";
       const st = $("prState"), name = { open: "Open", merged: "Merged", closed: "Closed" }[S.pr.state];
       st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || "";
-      $("tourOld").hidden = !tourOld(S.pr); }
+      const old = tourOld(S.pr); $("tourOld").hidden = !old; $("play").classList.toggle("old", old); $("tocBtn").classList.toggle("old", old); }
     // Snapshots arrive in any order: wait until the first stop's file is here.
     if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); }
   }
