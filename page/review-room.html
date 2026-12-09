@@ -912,8 +912,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   };
 
   // ---------- previous version of rewritten lines ----------
-  // Click a rewritten (orange) line's bar or number, or right-click it: its run of changed lines, up to 10,
-  // shows the old text of the rewritten ones above it in red, like a diff. The same click hides it.
+  // Click a rewritten (orange) line's bar or number: its run of changed lines, up to 10, shows the old text of the
+  // rewritten ones above it in red, like a diff. The same click hides it. The right-click menu does the whole file.
   S.openOld = new Set(); // path + " " + first line of each open run
   const isMod = (m) => !!S.viewKinds && S.viewKinds.get(m) === "mod" && S.viewPair.has(m);
   const isChg = (m) => !!S.viewKinds && S.viewKinds.has(m);
@@ -931,6 +931,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const box = $("code"), row = box.querySelector('.ln[data-n="' + n + '"]'), y = row && row.offsetTop - box.scrollTop;
     drawOld();
     if (row) box.scrollTop = row.offsetTop - y; // the clicked line stays put
+  }
+  function oldGroups() { // the first line of every group in this file that has old text
+    const out = [];
+    for (let i = 0; i < S.viewLines.length; i++) { const g = oldGroup(S.viewFirst + i); if (g.length && g[0] === S.viewFirst + i) out.push(g[0]); }
+    return out;
+  }
+  const oldOpen = () => [...S.openOld].some((k) => k.startsWith(S.view.path + " "));
+  function allOld(on) { // the right-click menu: every change in the file at once
+    for (const k of [...S.openOld]) if (k.startsWith(S.view.path + " ")) S.openOld.delete(k);
+    if (on) for (const n of oldGroups()) S.openOld.add(oldKey(n));
+    const box = $("code"), top = [...box.querySelectorAll(".ln:not(.old)")].find((r) => r.offsetTop >= box.scrollTop), y = top && top.offsetTop - box.scrollTop;
+    drawOld();
+    if (top) box.scrollTop = top.offsetTop - y; // what's on screen stays put
   }
   function drawOld() {
     const box = $("code");
@@ -1012,8 +1025,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     e.preventDefault(); closeCtx(); closeTocPop();
     const sel = getSelection(), picked = sel && !sel.isCollapsed && box.contains(sel.anchorNode) ? sel.toString().trim() : "";
     const row = e.target.closest(".ln, .mdu"), from = rows.indexOf(row);
-    const items = [], at = row && row.classList.contains("ln") ? Number(row.dataset.n || row.dataset.of) : 0;
-    if (oldGroup(at).length) items.push([S.openOld.has(oldKey(at)) ? "Hide the previous version" : "Show the previous version", () => toggleOld(at)]);
+    const items = [];
+    if (!box.classList.contains("md") && oldGroups().length) items.push(oldOpen() ? ["Hide the previous versions in this file", () => allOld(false)] : ["Show the previous versions in this file", () => allOld(true)]);
     if (picked) items.push(["Read the selection aloud", () => readAloud(picked)]);
     const word = row && fromWord(row, e.clientX, e.clientY);
     if (word) items.push(["Read aloud from this word", () => readAloud(word + "\n" + rowsText(rows.slice(from + 1)))]);
