@@ -52,7 +52,7 @@ A write to an existing document needs its current `version` as `if_version`. Lis
 
    ```json
    {"db": {"rules": [{"path": "", "read": "view", "write": "owner"}]},
-    "user": {}, "sample": {}, "tts": {}, "dictation": {}, "comments": {}}
+    "user": {}, "sample": {}, "tts": {}, "dictation": {}, "comments": {"customAnchors": true}}
    ```
 
    If the page exists and differs from the plugin's copy, publish the plugin's copy to its `url` and omit `capabilities`.
@@ -133,6 +133,8 @@ The page posts its requests as comments sent to Claude. They arrive as a turn he
 
 - If it names another session, do nothing and don't reply.
 - Otherwise handle it, then resolve the comment's thread (`ArtifactComments` `resolve`) without replying, so threads don't pile up on the page. The page shows the result itself. Reply in the thread only when you couldn't do what it asked, with one line on why.
+
+Comments the user writes on the code itself (not starting with `[Review Room]`) are named by the line they were made on: `OWNER/REPO#N · PATH:LINE` (or `OWNER/REPO · SLUG · PATH:LINE` for a tour). "This" in such a comment means that pull request, file and line, whichever pull request is on screen now. Answer it like any artifact comment, in its thread.
 
 These are the kinds:
 
