@@ -1,6 +1,6 @@
 {
   "name": "review-room",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Review pull requests by talking with Claude: a page shows the code, speaks a guided tour, answers your spoken questions, and keeps review notes that Claude posts when you confirm.",
   "author": {
     "name": "pinkasey"
