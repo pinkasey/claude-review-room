@@ -89,6 +89,18 @@ The code view uses the same colours per line. On an orange line, a darker green 
 
 Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html` from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
 
+Unit tests run on every pull request (`.github/workflows/tests.yml`). To run them locally:
+
+```bash
+python3 -m unittest discover tests
+```
+
+```bash
+node --test tests/page.test.js
+```
+
+The second needs Node and Playwright with Chromium (`npm install --no-save playwright` and `npx playwright install chromium`). It loads the page against a fake `window.claude`, so it checks the page's own behaviour, not the claude.ai platform.
+
 ## Layout
 
 - `page/review-room.html`: the page. It shows the plugin version at the bottom right: bump it with `.claude-plugin/plugin.json`.
@@ -96,4 +108,5 @@ Keep a second page, **Review Room dev**, for trying a branch before it ships. In
 - `tools/load_repo.py`: loads a repository tour: the file list and the files you name (needs `gh`).
 - `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).
 - `hooks/after_push.py`: after a `git push` to a loaded pull request's branch, reminds the session to reload it in the page.
+- `tests/`: unit tests for the tools and the hook (`test_tools.py`), and browser tests for the page (`page.test.js`).
 - `skills/review-room/SKILL.md`: what Claude Code does: set up the page, load PRs and write tours, answer the page's questions, post the review.
