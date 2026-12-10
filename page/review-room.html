@@ -184,7 +184,7 @@ body.commenting #code .ln:not(.old):hover, body.commenting #code .mdu:not(.old):
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 /* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
 /* Pointing is a yellow border around the range, so the change colours underneath stay visible. */
-.ln.hl { --t: 0 0 transparent; --b: 0 0 transparent; } .ln.hl .tx { box-shadow: inset 2px 0 var(--pt-mark), inset -2px 0 var(--pt-mark), inset 0 2px var(--t), inset 0 -2px var(--b); }
+.ln.hl { --t: 0 0 transparent; --b: 0 0 transparent; } .ln.hl .tx { position: relative; } .ln.hl .tx::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--hlw, 100%); pointer-events: none; box-shadow: inset 2px 0 var(--pt-mark), inset -2px 0 var(--pt-mark), inset 0 2px var(--t), inset 0 -2px var(--b); } /* --hlw: the range's longest line */
 .ln.hl-top { --t: var(--pt-mark); } .ln.hl-bot { --b: var(--pt-mark); }
 /* Markdown preview: one block per heading, paragraph, list item, table, code block or quote, with its source lines in a gutter.
    The gutter's bar says what the PR did to the block: green new, orange changed. A red rule marks where text was removed. */
@@ -486,7 +486,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       row.append(mk, no, tx); frag.append(row);
       if (n === S.view.start) target = row;
     });
-    box.append(frag); S.viewKinds = kinds; S.viewPair = pair; S.viewLang = lang; drawOld();
+    box.append(frag);
+    const tws = [...box.querySelectorAll(".ln.hl .tx")].map((t) => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().width; });
+    box.style.setProperty("--hlw", Math.ceil(Math.max(0, ...tws)) + 16 + "px"); // the box ends where the range's text does, plus the text's padding
+    S.viewKinds = kinds; S.viewPair = pair; S.viewLang = lang; drawOld();
     if (target) box.scrollTop = Math.max(0, target.offsetTop - box.clientHeight * 0.25);
     trackSeen();
     savePosition(); markActive();
