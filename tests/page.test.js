@@ -1,4 +1,4 @@
-// Browser tests for page/review-room.html, against a fake window.claude. Run: node --test tests/
+// Browser tests for page/review-room.html, against a fake window.claude. Run: node --test tests/page.test.js
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs"), path = require("path");
