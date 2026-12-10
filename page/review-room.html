@@ -184,7 +184,7 @@ body.commenting #code .ln:not(.old):hover, body.commenting #code .mdu:not(.old):
 .ln.chg { background: var(--mod); } .ln.chg .mk { background: var(--mod-mark); }
 /* Yellow means "Claude is pointing here"; green, orange and red always mean a change. */
 /* Pointing is a yellow border around the range, so the change colours underneath stay visible. */
-.ln.hl { --t: 0 0 transparent; --b: 0 0 transparent; box-shadow: inset 2px 0 var(--pt-mark), inset -2px 0 var(--pt-mark), inset 0 2px var(--t), inset 0 -2px var(--b); }
+.ln.hl { --t: 0 0 transparent; --b: 0 0 transparent; } .ln.hl .tx { box-shadow: inset 2px 0 var(--pt-mark), inset -2px 0 var(--pt-mark), inset 0 2px var(--t), inset 0 -2px var(--b); }
 .ln.hl-top { --t: var(--pt-mark); } .ln.hl-bot { --b: var(--pt-mark); }
 /* Markdown preview: one block per heading, paragraph, list item, table, code block or quote, with its source lines in a gutter.
    The gutter's bar says what the PR did to the block: green new, orange changed. A red rule marks where text was removed. */
@@ -195,14 +195,14 @@ body.commenting #code .ln:not(.old):hover, body.commenting #code .mdu:not(.old):
 .mdmode button { border: 0; background: var(--panel); padding: 1px 10px; font-size: 13px; color: var(--muted); }
 .mdmode button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .code.md { font: 15px/1.6 var(--sans); padding: 8px 0 24px; }
-.mdu { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; padding: 3px 16px 3px 0; }
+.mdu { position: relative; display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 10px; padding: 3px 16px 3px 0; }
 .mdu .gl { font: 11px/2.2 var(--mono); color: var(--muted); text-align: right; padding-right: 8px; user-select: none; font-variant-numeric: tabular-nums; border-right: 3px solid transparent; }
 .mdu.new { background: var(--added); } .mdu.new .gl { border-right-color: var(--added-mark); color: var(--added-mark); }
 .mdu.mod { background: var(--mod); } .mdu.mod .gl { border-right-color: var(--mod-mark); color: var(--mod-mark); }
-.mdu.hl { box-shadow: inset 0 0 0 2px var(--pt-mark); } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; }
+.mdu.hl::before { content: ""; position: absolute; inset: 0 0 0 4.2em; pointer-events: none; border: 0 solid var(--pt-mark); border-width: 0 2px; } .mdu.hl-top::before { border-top-width: 2px; } .mdu.hl-bot::before { border-bottom-width: 2px; } .mdu.hl.new .gl, .mdu.hl.mod .gl { border-right-width: 6px; font-weight: 700; }
 .mdu .bd { min-width: 0; max-width: 78ch; overflow-wrap: anywhere; }
 .mdu .bd > :first-child { margin-top: 0; } .mdu .bd > :last-child { margin-bottom: 0; }
-.mdu.t-heading { margin-top: 10px; }
+.mdu.t-heading { padding-top: 13px; } /* padding, not margin, so a range's box has no gaps */
 .mdu .bd h1, .mdu .bd h2, .mdu .bd h3, .mdu .bd h4, .mdu .bd h5, .mdu .bd h6 { line-height: 1.3; margin: 0; }
 .mdu .bd h1 { font-size: 26px; } .mdu .bd h2 { font-size: 21px; } .mdu .bd h3 { font-size: 18px; } .mdu .bd h4, .mdu .bd h5, .mdu .bd h6 { font-size: 16px; }
 .mdu .bd p { margin: 0; }
@@ -215,7 +215,7 @@ body.commenting #code .ln:not(.old):hover, body.commenting #code .mdu:not(.old):
 .mdu .bd th, .mdu .bd td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
 .mdu .bd a { color: var(--accent); }
 /* Tables and code blocks: the bar marks the block, the row or line colours show exactly what changed. */
-.mdu.t-table, .mdu.t-code { background: none; } .mdu.t-table.hl, .mdu.t-code.hl { background: none; box-shadow: none; } /* tables and code blocks point at their rows and lines */
+.mdu.t-table, .mdu.t-code { background: none; } .mdu.t-table.hl, .mdu.t-code.hl { background: none; } .mdu.t-table.hl::before, .mdu.t-code.hl::before { content: none; } /* tables and code blocks point at their rows and lines */
 .mdu tr.r-hl, .mdu .cl.r-hl { outline: 2px solid var(--pt-mark); outline-offset: -2px; }
 .mdu .r-new { background: var(--added); box-shadow: inset 3px 0 var(--added-mark); } .mdu .r-mod { background: var(--mod); box-shadow: inset 3px 0 var(--mod-mark); }
 .mdu .bd .cl { display: block; }
@@ -378,7 +378,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.3.0</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.3.1</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -674,6 +674,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (any) S.mdOld.set(b.line, was.join("\n"));
     }
     const v = S.view, mark = '<div class="md-cut" title="The pull request removed text here. Switch to Code to see the file."><span>removed</span></div>';
+    const hits = blocks.map((b, i) => b.line <= S.view.end && b.end >= S.view.start && b.type !== "table" && b.type !== "code" ? i : -1).filter((i) => i >= 0);
     const html = blocks.map((b, i) => {
       let st = "";
       // All its lines new: new. Any rewritten line, or new lines mixed with old ones: changed.
@@ -682,7 +683,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (b.type === "table" && st === "mod") st = ""; // a table shows its changes on its rows and cells, not as one block
       if (b.cut) st = "mod";
       const hit = b.line <= v.end && b.end >= v.start;
-      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (S.mdOld.has(b.line) ? " has-old" : "") + (hit ? " hl" : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
+      return (cutAt.has(i) ? mark : "") + '<div class="mdu t-' + esc(b.type) + (st ? " " + st : "") + (S.mdOld.has(b.line) ? " has-old" : "") + (hit ? " hl" + (i === hits[0] ? " hl-top" : "") + (i === hits[hits.length - 1] ? " hl-bot" : "") : "") + '" data-line="' + b.line + '" data-end="' + b.end + '">'
         + '<div class="gl" title="' + (st === "new" ? "Added by this pull request. " : st === "mod" ? "Changed by this pull request. " : "") + (S.mdOld.has(b.line) ? "Click to see the previous version. " : "") + "Lines " + b.line + "–" + b.end + '">' + b.line + (b.end > b.line ? "–" + b.end : "") + "</div>"
         + '<div class="bd">' + b.html + "</div></div>";
     }).join("") + (cutAt.has(blocks.length) ? mark : "");
