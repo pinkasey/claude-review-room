@@ -1637,13 +1637,29 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   $("roomCancel").onclick = () => roomDlg.close();
   const setDlg = $("setDlg");
+  // Roughly the bytes a loaded item takes in the db: its documents as JSON. Cached per item and commit.
+  S.sizes = {};
+  const bytes = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+  const fmtSize = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + " KB" : (n / 1e6).toFixed(1) + " MB";
+  async function measure(keys) {
+    for (const k of keys) {
+      let n = bytes(S.prs[k] || {});
+      for (const c of ["prs/" + k + "/files", "prs/" + k + "/tree", "convos/" + k + "/turns"]) for (const d of (await db.collection(c).get()).docs) n += bytes(d.data());
+      n += S.notes.filter((x) => x.pr === k).reduce((a, x) => a + bytes(x), 0);
+      S.sizes[k] = { sha: (S.prs[k] || {}).sha, n };
+    }
+  }
+  let measuring = false;
   function renderLoaded() {
     const keep = keepOf(S.keep), ul = $("loadedList"); ul.textContent = "";
     const keys = Object.keys(S.prs).sort((a, b) => lastUsed(b) - lastUsed(a));
-    $("loadedTitle").textContent = "Loaded (" + keys.length + (keep.max ? " of " + keep.max : "") + ")";
+    const size = (k) => S.sizes[k] && S.sizes[k].sha === S.prs[k].sha ? S.sizes[k].n : null;
+    const total = keys.reduce((a, k) => a + (size(k) || 0), 0), missing = keys.filter((k) => size(k) == null);
+    $("loadedTitle").textContent = "Loaded (" + keys.length + (keep.max ? " of " + keep.max : "") + ")" + (keys.length ? " · " + (!missing.length ? "about " + fmtSize(total) : S.sizeErr ? "couldn't measure the sizes" : "measuring…") : "");
+    if (missing.length && !measuring && db) { measuring = true; measure(missing).then(() => { measuring = false; if (setDlg.open) renderLoaded(); }, () => { S.sizeErr = true; }); } // after a failure, measuring stays on: no retry loop
     for (const k of keys) {
       const li = document.createElement("li"), name = nameOf(S.prs[k], k);
-      li.append(el("span", "tt", name + (S.prs[k].title ? " · " + S.prs[k].title : "")), el("span", "mt", "used " + ago(new Date(lastUsed(k)).toISOString())));
+      li.append(el("span", "tt", name + (S.prs[k].title ? " · " + S.prs[k].title : "")), el("span", "mt", (size(k) == null ? "" : fmtSize(size(k)) + " · ") + "used " + ago(new Date(lastUsed(k)).toISOString())));
       if (k === S.key) li.append(el("span", "mt", "on screen"));
       else { const b = el("button", "btn small", "Remove"); b.type = "button"; b.setAttribute("aria-label", "Remove " + name);
         b.onclick = async () => { b.disabled = true; try { await removeItem(k); say("sys", "Removed " + name + "."); } catch (e) { b.disabled = false; say("sys", "Couldn't remove " + name + " (" + (e && e.code) + ")."); } };
