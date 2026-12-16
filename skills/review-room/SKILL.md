@@ -62,7 +62,7 @@ A write to an existing document needs its current `version` as `if_version`. Lis
 4. Fill the picker (section 2), unless `catalog/lists` was updated in the last hour.
 5. Give the user the link once. Voice works in Chrome or Edge on a computer, not in the Claude mobile apps, Safari or Firefox.
 
-If the user named a repository instead (`/review-room OWNER/REPO [what to show]`), do section 3b. If they named nothing, stop here. The page opens on the picker, and the user's click there asks you to load one.
+If the user named a repository instead (`/review-room OWNER/REPO [what to show]`), do section 3b. If they named nothing, look for this session's open pull request: one this session opened or watches, or one whose head is the checked-out branch (`gh api "repos/OWNER/REPO/pulls?head=OWNER:BRANCH&state=open"`). If there is exactly one, make the room show it: if `prs/<key>` is missing, load it (section 3); if it is there, check it for new commits (section 3, "Check for new commits"), which reloads it if it is behind, and `set` `state/current` to it. Either way, tell the user in one line what the room shows. If there is none, or more than one, stop here. The page opens on the picker, and the user's click there asks you to load one.
 
 ## 2. Fill the pull request picker
 
