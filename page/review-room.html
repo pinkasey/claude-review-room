@@ -89,6 +89,9 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .sess-body p { margin: 0; }
 .keep { display: grid; grid-template-columns: 1fr 5em; gap: 8px 12px; align-items: center; }
 .keep input { width: 100%; box-sizing: border-box; }
+.kl { display: flex; align-items: center; gap: 4px; }
+.warn.info > button { color: var(--muted); font-size: 14px; }
+.warn.info .tip { left: 0; transform: none; white-space: normal; pointer-events: none; }
 .loaded li { display: flex; align-items: center; gap: 8px; } .loaded .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .loaded .mt { color: var(--muted); font-size: 12px; }
 .hint { font-size: 13px; color: var(--muted); }
 .copyrow { display: flex; gap: 6px; align-items: stretch; }
@@ -376,11 +379,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <h3>Remove old pull requests and tours</h3>
     <p class="hint">Days since it was last used: loaded, viewed, talked about or noted. Items with notes you haven't posted are kept until you remove them here. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
     <div class="keep">
-      <label for="keepMergedTalk">Merged or closed PRs with a conversation or notes</label><input id="keepMergedTalk" type="number" min="1" step="1">
-      <label for="keepMerged">Merged or closed PRs without</label><input id="keepMerged" type="number" min="1" step="1">
-      <label for="keepOpen">Open PRs</label><input id="keepOpen" type="number" min="1" step="1">
-      <label for="keepTour">Tours</label><input id="keepTour" type="number" min="1" step="1">
-      <label for="keepMax">Most to keep loaded (the least recently used goes first)</label><input id="keepMax" type="number" min="1" step="1">
+      <span class="kl"><label for="keepMergedTalk">Merged or closed PRs with a conversation or notes</label><span class="warn info"><button type="button" aria-label="About this setting" aria-describedby="keepMergedTalkTip">ⓘ</button><span class="tip" id="keepMergedTalkTip" role="tooltip">Days to keep a merged or closed PR you talked about or took notes on, counted from its last use. Empty keeps them forever.</span></span></span><input id="keepMergedTalk" type="number" min="1" step="1" aria-describedby="keepMergedTalkTip">
+      <span class="kl"><label for="keepMerged">Merged or closed PRs without</label><span class="warn info"><button type="button" aria-label="About this setting" aria-describedby="keepMergedTip">ⓘ</button><span class="tip" id="keepMergedTip" role="tooltip">Days to keep a merged or closed PR you only looked at. Empty keeps them forever.</span></span></span><input id="keepMerged" type="number" min="1" step="1" aria-describedby="keepMergedTip">
+      <span class="kl"><label for="keepOpen">Open PRs</label><span class="warn info"><button type="button" aria-label="About this setting" aria-describedby="keepOpenTip">ⓘ</button><span class="tip" id="keepOpenTip" role="tooltip">Days to keep a PR that is still open, counted from its last use. Empty keeps them forever.</span></span></span><input id="keepOpen" type="number" min="1" step="1" aria-describedby="keepOpenTip">
+      <span class="kl"><label for="keepTour">Repository tours (no pull request)</label><span class="warn info"><button type="button" aria-label="About this setting" aria-describedby="keepTourTip">ⓘ</button><span class="tip" id="keepTourTip" role="tooltip">Days to keep a guided tour of a repository, counted from its last use. Empty keeps them forever.</span></span></span><input id="keepTour" type="number" min="1" step="1" aria-describedby="keepTourTip">
+      <span class="kl"><label for="keepMax">Most to keep loaded</label><span class="warn info"><button type="button" aria-label="About this setting" aria-describedby="keepMaxTip">ⓘ</button><span class="tip" id="keepMaxTip" role="tooltip">When more are loaded, the least recently used go first. The page asks before a new load pushes one out. Empty means no limit.</span></span></span><input id="keepMax" type="number" min="1" step="1" aria-describedby="keepMaxTip">
     </div>
     <div><button class="btn" type="submit">Save and clean up now</button></div>
     <h3 id="loadedTitle" tabindex="-1">Loaded</h3>
