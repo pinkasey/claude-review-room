@@ -374,7 +374,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   </div>
   <form class="sess-body" id="setForm">
     <h3>Remove old pull requests and tours</h3>
-    <p class="hint">Days since it was last used: loaded, viewed, talked about or noted. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
+    <p class="hint">Days since it was last used: loaded, viewed, talked about or noted. Items with notes you haven't posted are kept until you remove them here. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
     <div class="keep">
       <label for="keepMergedTalk">Merged or closed PRs with a conversation or notes</label><input id="keepMergedTalk" type="number" min="1" step="1">
       <label for="keepMerged">Merged or closed PRs without</label><input id="keepMerged" type="number" min="1" step="1">
@@ -383,7 +383,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       <label for="keepMax">Most to keep loaded (the least recently used goes first)</label><input id="keepMax" type="number" min="1" step="1">
     </div>
     <div><button class="btn" type="submit">Save and clean up now</button></div>
-    <h3 id="loadedTitle">Loaded</h3>
+    <h3 id="loadedTitle" tabindex="-1">Loaded</h3>
     <ul id="loadedList" class="loaded"></ul>
   </form>
 </dialog>
@@ -473,6 +473,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     unsubConvo = db.collection("convos/" + key + "/turns").orderBy("createdAt").onSnapshot((q) => {
       S.items = q.docs.map((d) => d.data());
       S.turns = S.items.map(asTurn);
+      if (S.items.length) S.lastTalk[key] = Math.max(S.lastTalk[key] || 0, ...S.items.map((t) => time(t.createdAt)));
       renderTalk();
     }, (e) => say("sys", "Couldn't load this PR's conversation (" + (e && e.code) + ")."));
   }
@@ -1417,6 +1418,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   function switchTo(key) {
     if (!key || key === S.key) return;
+    if (S.removing.has(key)) { say("sys", nameOf(S.prs[key], key) + " is being removed."); renderMenu(); return; }
     hush(); S.wantKey = key; applyCurrent();
     if (db) db.doc("state/current").set({ key, updatedAt: new Date().toISOString() }).catch(() => {});
   }
@@ -1584,42 +1586,70 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   const KEEP = { mergedTalk: 14, merged: 3, open: null, tour: null, max: 15 };
   const KEEP_IDS = { mergedTalk: "keepMergedTalk", merged: "keepMerged", open: "keepOpen", tour: "keepTour", max: "keepMax" };
   const keepOf = (c) => ({ ...KEEP, ...(c || {}) });
-  S.seen = {}; S.lastTalk = {}; // key -> time last viewed (seen/<key>) / of its last conversation message
+  S.seen = {}; S.lastTalk = {}; S.removing = new Set(); // key -> time last viewed (seen/<key>) / of its last conversation message
   const time = (iso) => Date.parse(iso) || 0;
   // When a loaded item was last used: loaded, viewed, talked about or noted.
   const lastUsed = (key) => Math.max(time((S.prs[key] || {}).loadedAt), time(S.seen[key]), S.lastTalk[key] || 0,
     ...S.notes.filter((n) => n.pr === key).map((n) => time(n.createdAt)));
-  // Least recently used first; the one on screen is never a candidate.
-  const byLru = () => Object.keys(S.prs).filter((k) => k !== S.key).sort((a, b) => lastUsed(a) - lastUsed(b));
+  const unposted = (key) => S.notes.filter((n) => n.pr === key && !n.posted).length;
+  // Shown, or about to be: never removed. Being loaded by Claude Code: left alone, or its writes would land on a removed item.
+  const shown = (key) => key === S.key || key === S.wantKey;
+  const loading = (key) => Date.now() - (S.requested[key] || 0) < 10 * 60000 || ["starting", "needs_you"].includes((S.handovers[key] || {}).state);
   function kindOf(key) {
     const p = S.prs[key];
     if (isTour(p)) return "tour";
     if (p.state !== "merged" && p.state !== "closed") return "open";
     return S.lastTalk[key] || S.notes.some((n) => n.pr === key) ? "mergedTalk" : "merged";
   }
-  async function removeItem(key) {
-    const paths = [];
-    for (const c of ["prs/" + key + "/files", "prs/" + key + "/tree", "convos/" + key + "/turns"]) for (const d of (await db.collection(c).get()).docs) paths.push(c + "/" + d.id);
-    for (const d of (await db.collection("notes").where("pr", "==", key).get()).docs) paths.push("notes/" + d.id);
-    for (const path of paths.concat("links/" + key, "handovers/" + key, "seen/" + key)) await db.doc(path).delete();
-    await db.doc("prs/" + key).delete(); // last: a removal cut short is retried next time
+  // What automatic cleanup removes once `extra` more items arrive: the expired, then the least recently used past the limit.
+  // Items with unposted notes stay until the user removes them.
+  function plan(extra = 0) {
+    const keep = keepOf(S.keep), all = Object.keys(S.prs);
+    const lru = all.filter((k) => !shown(k) && !loading(k) && !unposted(k)).sort((a, b) => lastUsed(a) - lastUsed(b));
+    const old = lru.filter((k) => { const days = keep[kindOf(k)]; return days && Date.now() - lastUsed(k) >= days * 86400000; });
+    const rest = lru.filter((k) => !old.includes(k));
+    return old.concat(rest.slice(0, Math.max(0, all.length + extra - old.length - (keep.max || Infinity))));
   }
-  let cleaning = false, cleanAgain = false;
+  // Deletes one item, its prs/<key> last so a removal cut short is retried. Stops if it comes on screen meanwhile.
+  async function removeItem(key) {
+    S.removing.add(key);
+    try {
+      const paths = [];
+      for (const c of ["prs/" + key + "/files", "prs/" + key + "/tree", "convos/" + key + "/turns"]) for (const d of (await db.collection(c).get()).docs) paths.push(c + "/" + d.id);
+      for (const d of (await db.collection("notes").where("pr", "==", key).get()).docs) paths.push("notes/" + d.id);
+      for (const path of paths.concat("links/" + key, "handovers/" + key, "seen/" + key, "prs/" + key)) {
+        if (shown(key)) return false;
+        await db.doc(path).delete();
+      }
+      return true;
+    } finally { S.removing.delete(key); }
+  }
+  // One tab cleans at a time: claim state/cleaning, wait, and go on only if the claim held.
+  const TAB = Math.random().toString(36).slice(2);
+  async function claim() {
+    const s = await db.doc("state/cleaning").get();
+    if (s.exists && s.data().by !== TAB && time(s.data().until) > Date.now()) return false;
+    await db.doc("state/cleaning").set({ by: TAB, until: new Date(Date.now() + 120000).toISOString() });
+    await new Promise((r) => setTimeout(r, 1500));
+    const again = await db.doc("state/cleaning").get();
+    return again.exists && again.data().by === TAB;
+  }
+  let cleaning = false, cleanAgain = false, cleanFailed = false;
   async function cleanup() {
-    if (!db || !S.prsReady || !S.notesReady || !S.seenReady) return; // without notes and views, a used PR looks unused
+    if (!db || cleanFailed || !S.prsReady || !S.notesReady || !S.seenReady) return; // without notes and views, a used PR looks unused
     if (cleaning) { cleanAgain = true; return; }
     cleaning = true;
-    const keep = keepOf(S.keep), removed = [];
+    const removed = [];
     try {
-      for (const key of Object.keys(S.prs)) if (key !== S.key && !(key in S.lastTalk)) { // the last message of each, read once per visit
-        const t = (await db.collection("convos/" + key + "/turns").get()).docs.map((d) => time(d.data().createdAt));
-        S.lastTalk[key] = t.length ? Math.max(...t) : 0;
+      if (await claim()) {
+        for (const key of Object.keys(S.prs)) { // fresh each time: other tabs and Claude Code add messages too
+          const t = (await db.collection("convos/" + key + "/turns").get()).docs.map((d) => time(d.data().createdAt));
+          S.lastTalk[key] = t.length ? Math.max(...t) : 0;
+        }
+        for (const key of plan()) { const name = nameOf(S.prs[key], key); if (S.prs[key] && !shown(key) && (await removeItem(key))) removed.push(name); }
+        await db.doc("state/cleaning").delete();
       }
-      const old = byLru().filter((k) => { const days = keep[kindOf(k)]; return days && Date.now() - lastUsed(k) >= days * 86400000; });
-      const rest = byLru().filter((k) => !old.includes(k));
-      const over = Math.max(0, Object.keys(S.prs).length - old.length - (keep.max || Infinity));
-      for (const key of old.concat(rest.slice(0, over))) { const name = nameOf(S.prs[key], key); await removeItem(key); removed.push(name); }
-    } catch (e) { say("sys", "Couldn't remove old pull requests (" + (e && e.code) + ")."); }
+    } catch (e) { cleanFailed = true; say("sys", "Couldn't remove old pull requests (" + (e && e.code) + "). The page won't try again until it is reopened."); }
     cleaning = false;
     if (removed.length) say("sys", "Removed " + removed.length + " old " + (removed.length === 1 ? "item" : "items") + ": " + removed.join(", ") + ".");
     if (cleanAgain) { cleanAgain = false; cleanup(); }
@@ -1627,10 +1657,10 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   // Before asking for something new to load: past the limit, say what goes and let the user choose. go() must run in the click.
   const roomDlg = $("roomDlg");
   function withRoom(isNew, go) {
-    const max = keepOf(S.keep).max, n = Object.keys(S.prs).length, lru = byLru();
-    if (!isNew || !max || n < max || !lru.length) return go();
-    const victims = lru.slice(0, n - max + 1).map((k) => nameOf(S.prs[k], k));
-    $("roomText").textContent = n + " of " + max + " pull requests and tours are loaded. Loading another removes " + victims.join(", ") + ", the least recently used, with its conversation and notes.";
+    const max = keepOf(S.keep).max, n = Object.keys(S.prs).length, victims = plan(1);
+    if (!isNew || !max || n < max || !victims.length) return go(); // nothing to remove without losing unposted notes: go past the limit
+    const names = victims.map((k) => nameOf(S.prs[k], k));
+    $("roomText").textContent = n + " of " + max + " pull requests and tours are loaded. Loading another removes " + names.join(", ") + (names.length === 1 ? ", the least recently used, with its conversation." : ", with their conversations.") + " Items with notes you haven't posted are kept.";
     $("roomGo").onclick = () => { roomDlg.close(); go(); };
     $("roomFree").onclick = () => { roomDlg.close(); openSettings(); };
     roomDlg.showModal();
@@ -1651,21 +1681,35 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   let measuring = false;
   function renderLoaded() {
-    const keep = keepOf(S.keep), ul = $("loadedList"); ul.textContent = "";
+    const keep = keepOf(S.keep), ul = $("loadedList");
+    const had = ul.contains(document.activeElement) && document.activeElement.dataset.key; // keep focus across rebuilds
+    ul.textContent = "";
     const keys = Object.keys(S.prs).sort((a, b) => lastUsed(b) - lastUsed(a));
     const size = (k) => S.sizes[k] && S.sizes[k].sha === S.prs[k].sha ? S.sizes[k].n : null;
     const total = keys.reduce((a, k) => a + (size(k) || 0), 0), missing = keys.filter((k) => size(k) == null);
     $("loadedTitle").textContent = "Loaded (" + keys.length + (keep.max ? " of " + keep.max : "") + ")" + (keys.length ? " · " + (!missing.length ? "about " + fmtSize(total) : S.sizeErr ? "couldn't measure the sizes" : "measuring…") : "");
-    if (missing.length && !measuring && db) { measuring = true; measure(missing).then(() => { measuring = false; if (setDlg.open) renderLoaded(); }, () => { S.sizeErr = true; }); } // after a failure, measuring stays on: no retry loop
+    if (missing.length && !measuring && db) { measuring = true; measure(missing).then(() => { measuring = false; if (setDlg.open) renderLoaded(); }, () => { S.sizeErr = true; if (setDlg.open) renderLoaded(); }); } // after a failure, measuring stays on: no retry loop
     for (const k of keys) {
       const li = document.createElement("li"), name = nameOf(S.prs[k], k);
       li.append(el("span", "tt", name + (S.prs[k].title ? " · " + S.prs[k].title : "")), el("span", "mt", (size(k) == null ? "" : fmtSize(size(k)) + " · ") + "used " + ago(new Date(lastUsed(k)).toISOString())));
-      if (k === S.key) li.append(el("span", "mt", "on screen"));
-      else { const b = el("button", "btn small", "Remove"); b.type = "button"; b.setAttribute("aria-label", "Remove " + name);
-        b.onclick = async () => { b.disabled = true; try { await removeItem(k); say("sys", "Removed " + name + "."); } catch (e) { b.disabled = false; say("sys", "Couldn't remove " + name + " (" + (e && e.code) + ")."); } };
+      const un = unposted(k);
+      if (un) li.append(el("span", "mt", un + (un === 1 ? " unposted note" : " unposted notes")));
+      if (shown(k)) li.append(el("span", "mt", "on screen"));
+      else if (S.removing.has(k)) li.append(el("span", "mt", "removing…"));
+      else { const b = el("button", "btn small", "Remove"); b.type = "button"; b.dataset.key = k; b.setAttribute("aria-label", "Remove " + name);
+        b.onclick = async () => {
+          if (un && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Delete the notes too?"; b.setAttribute("aria-label", "Remove " + name + " and delete its " + un + " unposted notes"); return; }
+          const next = li.nextElementSibling || li.previousElementSibling, nb = next && next.querySelector("button");
+          S.focusAfter = nb ? nb.dataset.key : "-"; S.removing.add(k); renderLoaded();
+          try { if (await removeItem(k)) { say("sys", "Removed " + name + "."); delete S.prs[k]; renderLoaded(); }
+              else { say("sys", name + " is on screen now, so it wasn't removed."); renderLoaded(); } }
+          catch (e) { say("sys", "Couldn't remove " + name + " (" + (e && e.code) + ")."); renderLoaded(); } };
         li.append(b); }
       ul.append(li);
     }
+    // After a Remove, focus goes to the next row's button, or the heading.
+    const want = S.focusAfter || had; if (S.focusAfter && (S.focusAfter === "-" || ul.querySelector('[data-key="' + CSS.escape(S.focusAfter) + '"]'))) S.focusAfter = null;
+    if (want) { const f = ul.querySelector('button[data-key="' + CSS.escape(want) + '"]'); (f || $("loadedTitle")).focus(); }
   }
   function openSettings() {
     const keep = keepOf(S.keep);
@@ -1788,7 +1832,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (key !== S.key) {
       hush(); S.afterAnswer = null; S.pendingDeep = null; $("deep").hidden = true;
       S.key = key; S.files = {}; S.view = null; S.step = -1;
-      if (key && db) { S.seen[key] = new Date().toISOString(); db.doc("seen/" + key).set({ at: S.seen[key] }).catch(() => {}); }
+      if (S.currentReady) noteView(key);
       if (unsubFiles) unsubFiles();
       if (unsubTree) unsubTree();
       unsubFiles = unsubTree = null; S.tree = []; S.openWhenLoaded = null;
@@ -1816,6 +1860,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     // Nothing loaded yet: start on the picker, once per visit.
     if (!key && S.prsReady && !S.autoPicked) { S.autoPicked = true; openPicker(); }
   }
+  // Records that the user looked at this item, for "least recently used".
+  function noteView(key) { if (key && db) { S.seen[key] = new Date().toISOString(); db.doc("seen/" + key).set({ at: S.seen[key] }).catch(() => {}); } }
   const tourOld = (p) => !!(p && p.sha && p.tourSha && p.sha !== p.tourSha);
   function onData() {
     followConvo();
@@ -1866,7 +1912,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         + (tourOld(p) ? " The tour was written for an older commit, so some stops may not match." : ""));
     },
       (e) => say("sys", "Couldn't load the list of pull requests (" + (e && e.code) + "). Reload the page."));
-    db.doc("state/current").onSnapshot((s) => { const k = s.exists ? s.data().key : null; if (k !== S.wantKey) { S.wantKey = k; applyCurrent(); } }, died("pull request switches"));
+    db.doc("state/current").onSnapshot((s) => { const k = s.exists ? s.data().key : null; if (k !== S.wantKey) { S.wantKey = k; applyCurrent(); }
+      if (!S.currentReady) { S.currentReady = true; noteView(S.key); } }, died("pull request switches"));
     db.doc("config/session").onSnapshot((s) => {
       S.sessionId = s.exists ? s.data().sessionId : null; S.sessionTitle = s.exists ? s.data().title : null;
       renderSession();

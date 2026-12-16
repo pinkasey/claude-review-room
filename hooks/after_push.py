@@ -29,8 +29,8 @@ def matches(loaded, repo, branch):
 
 def message(keys):
     names = ", ".join(k.replace("~", "/").replace("@", "#") for k in keys)
-    return (f"You pushed the branch of {names}, which is loaded in the Review Room. Reload it there now "
-            "(review-room skill, section 3, \"Keep it current\"), so the page shows this push.")
+    return (f"You pushed the branch of {names}, which is loaded in the Review Room. If it is still loaded there, "
+            "reload it now (review-room skill, section 3, \"Keep it current\"), so the page shows this push.")
 
 
 def main():
