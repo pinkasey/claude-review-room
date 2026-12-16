@@ -89,6 +89,7 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .sess-body p { margin: 0; }
 .keep { display: grid; grid-template-columns: 1fr 5em; gap: 8px 12px; align-items: center; }
 .keep input { width: 100%; box-sizing: border-box; }
+.loaded li { display: flex; align-items: center; gap: 8px; } .loaded .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .loaded .mt { color: var(--muted); font-size: 12px; }
 .hint { font-size: 13px; color: var(--muted); }
 .copyrow { display: flex; gap: 6px; align-items: stretch; }
 .copyrow textarea { flex: 1; resize: none; min-width: 0; font: 13px var(--mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
@@ -373,15 +374,26 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   </div>
   <form class="sess-body" id="setForm">
     <h3>Remove old pull requests and tours</h3>
-    <p class="hint">Days since the last activity: loading, a conversation message or a note. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
+    <p class="hint">Days since it was last used: loaded, viewed, talked about or noted. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
     <div class="keep">
       <label for="keepMergedTalk">Merged or closed PRs with a conversation or notes</label><input id="keepMergedTalk" type="number" min="1" step="1">
       <label for="keepMerged">Merged or closed PRs without</label><input id="keepMerged" type="number" min="1" step="1">
       <label for="keepOpen">Open PRs</label><input id="keepOpen" type="number" min="1" step="1">
       <label for="keepTour">Tours</label><input id="keepTour" type="number" min="1" step="1">
+      <label for="keepMax">Most to keep loaded (the least recently used goes first)</label><input id="keepMax" type="number" min="1" step="1">
     </div>
     <div><button class="btn" type="submit">Save and clean up now</button></div>
+    <h3 id="loadedTitle">Loaded</h3>
+    <ul id="loadedList" class="loaded"></ul>
   </form>
+</dialog>
+
+<dialog id="roomDlg" class="picker narrow" aria-labelledby="roomTitle">
+  <div class="pick-head"><h2 id="roomTitle">The Review Room is full</h2></div>
+  <div class="sess-body">
+    <p id="roomText"></p>
+    <div class="copyrow"><button class="btn deep" type="button" id="roomGo">Load anyway</button><button class="btn" type="button" id="roomFree">Choose what to remove</button><button class="btn" type="button" id="roomCancel">Cancel</button></div>
+  </div>
 </dialog>
 
 <div class="bar">
@@ -444,6 +456,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   const asTurn = (t) => ({ role: t.role === "you" ? "user" : "assistant", content: (t.ctx ? t.ctx + " " : "") + t.text });
   function record(role, text, ctx = "", key = S.key, at = new Date().toISOString()) {
     if (db && key) {
+      if (S.lastTalk) S.lastTalk[key] = Date.parse(at) || Date.now();
       return db.collection("convos/" + key + "/turns").add({ role, text, ctx, createdAt: at })
         .catch((e) => { say(role, text); say("sys", "Couldn't save this to the conversation (" + (e && e.code) + ")."); });
     }
@@ -1431,6 +1444,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (ho && (ho.state === "starting" || ho.state === "needs_you") && Date.now() - Date.parse(ho.startedAt || 0) < 10 * 60000) { say("sys", "A session for " + pr.repo + "#" + pr.number + " is already starting" + (ho.state === "needs_you" ? " and is waiting for you: open it from the message above." : ".")); return; }
     const asked = S.requested[key];
     if (asked && Date.now() - asked < 5 * 60000) { say("sys", "Claude Code is already loading " + pr.repo + "#" + pr.number + " (asked " + ago(new Date(asked).toISOString()) + "). The page switches to it when the tour is ready."); return; }
+    withRoom(true, () => askLoad(pr, key));
+  }
+  async function askLoad(pr, key) {
     const sent = await toClaudeCode("[Review Room] Load pull request " + pr.repo + "#" + pr.number + " into the Review Room and write its tour." + ($("newSess").checked ? " Start a new Claude Code session for it and hand the pull request over to that session." : "") + forDefault(), true);
     if (sent) { S.requested[key] = Date.now(); say("sys", "Asked Claude Code to load " + pr.repo + "#" + pr.number + ". The page switches to it when the tour is ready."); setStatus("Preparing " + pr.repo + "#" + pr.number); }
   }
@@ -1533,10 +1549,13 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const repo = S.tourFor; if (!repo) return;
     const prompt = $("tourPrompt").value.trim(), ref = $("tourRef").value.trim(), k = ["tour", repo, ref, prompt].join(" ");
     if (S.requested[k] && Date.now() - S.requested[k] < 5 * 60000) { say("sys", "Claude Code is already preparing that tour. The page switches to it when it's ready."); return; }
+    withRoom(true, () => askTour(repo, prompt, ref, k));
+  });
+  async function askTour(repo, prompt, ref, k) {
     const sent = await toClaudeCode("[Review Room] Tour repository " + repo + (ref ? " on branch " + ref : " on its default branch") + (prompt ? ". The user asked for: “" + prompt + "”" : "") + "."
       + ($("tourFollow").checked ? " Keep it current with new commits." : "") + ($("newSess").checked ? " Start a new Claude Code session for it and hand the tour over to that session." : "") + forDefault(), true);
     if (sent) { S.requested[k] = Date.now(); $("tourPrompt").value = ""; closePicker(); say("sys", "Asked Claude Code for a tour of " + repo + ". The page switches to it when it's ready."); setStatus("Preparing a tour of " + repo); }
-  });
+  }
   async function refreshLists(why) {
     const sent = await toClaudeCode("[Review Room] Refresh the pull request lists" + (why ? " (" + why + ")" : "") + "." + forDefault(), true);
     if (sent) { S.refreshing = true; renderPicker(); }
@@ -1561,46 +1580,83 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   });
 
   // ---------- cleanup ----------
-  // Days to keep each kind of loaded PR or tour, counted from its last activity; null keeps it forever.
-  const KEEP = { mergedTalk: 14, merged: 3, open: null, tour: null };
-  const KEEP_IDS = { mergedTalk: "keepMergedTalk", merged: "keepMerged", open: "keepOpen", tour: "keepTour" };
+  // Days to keep each kind of loaded PR or tour, counted from its last activity (null: forever), and how many to keep at most.
+  const KEEP = { mergedTalk: 14, merged: 3, open: null, tour: null, max: 15 };
+  const KEEP_IDS = { mergedTalk: "keepMergedTalk", merged: "keepMerged", open: "keepOpen", tour: "keepTour", max: "keepMax" };
   const keepOf = (c) => ({ ...KEEP, ...(c || {}) });
-  // Which setting applies to a loaded item, and when it was last active.
-  function keepRule(p, turns, notes) {
-    const talk = turns.length > 0 || notes.length > 0;
-    const kind = isTour(p) ? "tour" : p.state === "merged" || p.state === "closed" ? (talk ? "mergedTalk" : "merged") : "open";
-    const last = Math.max(Date.parse(p.loadedAt) || 0, ...turns.map((t) => Date.parse(t.createdAt) || 0), ...notes.map((n) => Date.parse(n.createdAt) || 0));
-    return { kind, last };
+  S.seen = {}; S.lastTalk = {}; // key -> time last viewed (seen/<key>) / of its last conversation message
+  const time = (iso) => Date.parse(iso) || 0;
+  // When a loaded item was last used: loaded, viewed, talked about or noted.
+  const lastUsed = (key) => Math.max(time((S.prs[key] || {}).loadedAt), time(S.seen[key]), S.lastTalk[key] || 0,
+    ...S.notes.filter((n) => n.pr === key).map((n) => time(n.createdAt)));
+  // Least recently used first; the one on screen is never a candidate.
+  const byLru = () => Object.keys(S.prs).filter((k) => k !== S.key).sort((a, b) => lastUsed(a) - lastUsed(b));
+  function kindOf(key) {
+    const p = S.prs[key];
+    if (isTour(p)) return "tour";
+    if (p.state !== "merged" && p.state !== "closed") return "open";
+    return S.lastTalk[key] || S.notes.some((n) => n.pr === key) ? "mergedTalk" : "merged";
   }
-  let cleaning = false;
+  async function removeItem(key) {
+    const paths = [];
+    for (const c of ["prs/" + key + "/files", "prs/" + key + "/tree", "convos/" + key + "/turns"]) for (const d of (await db.collection(c).get()).docs) paths.push(c + "/" + d.id);
+    for (const d of (await db.collection("notes").where("pr", "==", key).get()).docs) paths.push("notes/" + d.id);
+    for (const path of paths.concat("links/" + key, "handovers/" + key, "seen/" + key)) await db.doc(path).delete();
+    await db.doc("prs/" + key).delete(); // last: a removal cut short is retried next time
+  }
+  let cleaning = false, cleanAgain = false;
   async function cleanup() {
-    if (!db || cleaning || !S.prsReady) return;
+    if (!db || !S.prsReady) return;
+    if (cleaning) { cleanAgain = true; return; }
     cleaning = true;
     const keep = keepOf(S.keep), removed = [];
     try {
-      for (const [key, p] of Object.entries(S.prs)) {
-        if (key === S.key) continue;
-        const turns = (await db.collection("convos/" + key + "/turns").get()).docs;
-        const notes = (await db.collection("notes").where("pr", "==", key).get()).docs;
-        const { kind, last } = keepRule(p, turns.map((d) => d.data()), notes.map((d) => d.data()));
-        const days = keep[kind];
-        if (!days || !last || Date.now() - last < days * 86400000) continue;
-        const paths = turns.map((d) => "convos/" + key + "/turns/" + d.id).concat(notes.map((d) => "notes/" + d.id));
-        for (const c of ["files", "tree"]) for (const d of (await db.collection("prs/" + key + "/" + c).get()).docs) paths.push("prs/" + key + "/" + c + "/" + d.id);
-        for (const path of paths) await db.doc(path).delete();
-        for (const path of ["links/" + key, "handovers/" + key, "prs/" + key]) await db.doc(path).delete(); // prs/<key> last: a cleanup cut short is retried next time
-        removed.push(nameOf(p, key));
+      for (const key of Object.keys(S.prs)) if (key !== S.key && !(key in S.lastTalk)) { // the last message of each, read once per visit
+        const t = (await db.collection("convos/" + key + "/turns").get()).docs.map((d) => time(d.data().createdAt));
+        S.lastTalk[key] = t.length ? Math.max(...t) : 0;
       }
+      const old = byLru().filter((k) => { const days = keep[kindOf(k)]; return days && Date.now() - lastUsed(k) >= days * 86400000; });
+      const rest = byLru().filter((k) => !old.includes(k));
+      const over = Math.max(0, Object.keys(S.prs).length - old.length - (keep.max || Infinity));
+      for (const key of old.concat(rest.slice(0, over))) { const name = nameOf(S.prs[key], key); await removeItem(key); removed.push(name); }
     } catch (e) { say("sys", "Couldn't remove old pull requests (" + (e && e.code) + ")."); }
     cleaning = false;
     if (removed.length) say("sys", "Removed " + removed.length + " old " + (removed.length === 1 ? "item" : "items") + ": " + removed.join(", ") + ".");
+    if (cleanAgain) { cleanAgain = false; cleanup(); }
   }
+  // Before asking for something new to load: past the limit, say what goes and let the user choose. go() must run in the click.
+  const roomDlg = $("roomDlg");
+  function withRoom(isNew, go) {
+    const max = keepOf(S.keep).max, n = Object.keys(S.prs).length, lru = byLru();
+    if (!isNew || !max || n < max || !lru.length) return go();
+    const victims = lru.slice(0, n - max + 1).map((k) => nameOf(S.prs[k], k));
+    $("roomText").textContent = n + " of " + max + " pull requests and tours are loaded. Loading another removes " + victims.join(", ") + ", the least recently used, with its conversation and notes.";
+    $("roomGo").onclick = () => { roomDlg.close(); go(); };
+    $("roomFree").onclick = () => { roomDlg.close(); openSettings(); };
+    roomDlg.showModal();
+  }
+  $("roomCancel").onclick = () => roomDlg.close();
   const setDlg = $("setDlg");
-  $("pickSettings").onclick = () => {
+  function renderLoaded() {
+    const keep = keepOf(S.keep), ul = $("loadedList"); ul.textContent = "";
+    const keys = Object.keys(S.prs).sort((a, b) => lastUsed(b) - lastUsed(a));
+    $("loadedTitle").textContent = "Loaded (" + keys.length + (keep.max ? " of " + keep.max : "") + ")";
+    for (const k of keys) {
+      const li = document.createElement("li"), name = nameOf(S.prs[k], k);
+      li.append(el("span", "tt", name + (S.prs[k].title ? " · " + S.prs[k].title : "")), el("span", "mt", "used " + ago(new Date(lastUsed(k)).toISOString())));
+      if (k === S.key) li.append(el("span", "mt", "on screen"));
+      else { const b = el("button", "btn small", "Remove"); b.type = "button"; b.setAttribute("aria-label", "Remove " + name);
+        b.onclick = async () => { b.disabled = true; try { await removeItem(k); say("sys", "Removed " + name + "."); } catch (e) { b.disabled = false; say("sys", "Couldn't remove " + name + " (" + (e && e.code) + ")."); } };
+        li.append(b); }
+      ul.append(li);
+    }
+  }
+  function openSettings() {
     const keep = keepOf(S.keep);
     for (const [k, id] of Object.entries(KEEP_IDS)) $(id).value = keep[k] == null ? "" : keep[k];
-    setDlg.showModal();
-  };
+    renderLoaded(); setDlg.showModal();
+  }
+  $("pickSettings").onclick = openSettings;
   $("setClose").onclick = () => setDlg.close();
   setDlg.addEventListener("click", (e) => { if (e.target === setDlg) setDlg.close(); });
   $("setForm").addEventListener("submit", async (e) => {
@@ -1716,6 +1772,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (key !== S.key) {
       hush(); S.afterAnswer = null; S.pendingDeep = null; $("deep").hidden = true;
       S.key = key; S.files = {}; S.view = null; S.step = -1;
+      if (key && db) { S.seen[key] = new Date().toISOString(); db.doc("seen/" + key).set({ at: S.seen[key] }).catch(() => {}); }
       if (unsubFiles) unsubFiles();
       if (unsubTree) unsubTree();
       unsubFiles = unsubTree = null; S.tree = []; S.openWhenLoaded = null;
@@ -1786,6 +1843,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     db.collection("prs").onSnapshot((q) => {
       const was = S.key && S.prs[S.key] && S.prs[S.key].sha;
       clearTimeout(t); S.prsReady = true; S.prs = {}; q.docs.forEach((d) => { S.prs[d.id] = d.data(); }); applyCurrent();
+      if (S.keepReady && Object.keys(S.prs).length > (keepOf(S.keep).max || Infinity)) cleanup(); // a new load past the limit
+      if (setDlg.open) renderLoaded();
       const p = S.key && S.prs[S.key];
       if (was && p && p.sha && p.sha !== was) say("sys", (isTour(p) ? "This tour was updated to commit " : "This pull request was updated to commit ") + String(p.sha).slice(0, 7) + ". The code on screen is the new version."
         + (tourOld(p) ? " The tour was written for an older commit, so some stops may not match." : ""));
@@ -1813,7 +1872,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       S.catalog = c; if (picker.open) renderPicker();
     }, died("the pull request lists"));
     // Clean up once per visit, when the settings and the PR list are both in.
-    db.doc("config/cleanup").get().then((s) => { S.keep = s.exists ? s.data() : null; const go = () => S.prsReady ? cleanup() : setTimeout(go, 1000); go(); })
+    db.collection("seen").onSnapshot((q) => { q.docs.forEach((d) => { S.seen[d.id] = d.data().at; }); }, () => {});
+    db.doc("config/cleanup").get().then((s) => { S.keep = s.exists ? s.data() : null; S.keepReady = true; const go = () => S.prsReady ? cleanup() : setTimeout(go, 1000); go(); })
       .catch(() => {}); // a viewer without access just keeps everything
     db.doc("config/pins").onSnapshot((s) => { S.pins = (s.exists && s.data().repos) || []; if (picker.open) renderPicker(); }, died("pinned repositories"));
     db.collection("notes").orderBy("createdAt").onSnapshot((q) => { S.notes = q.docs.map((d) => d.data()); renderNotes(); }, died("review notes"));
