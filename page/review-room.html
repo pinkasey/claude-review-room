@@ -87,6 +87,8 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .picker.narrow { width: min(560px, calc(100vw - 32px)); }
 .sess-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .sess-body p { margin: 0; }
+.keep { display: grid; grid-template-columns: 1fr 5em; gap: 8px 12px; align-items: center; }
+.keep input { width: 100%; box-sizing: border-box; }
 .hint { font-size: 13px; color: var(--muted); }
 .copyrow { display: flex; gap: 6px; align-items: stretch; }
 .copyrow textarea { flex: 1; resize: none; min-width: 0; font: 13px var(--mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
@@ -312,6 +314,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <div class="pick-head">
     <h2 id="pickTitle">Open a pull request or a tour</h2>
     <span class="pick-age" id="pickAge"></span>
+    <button class="btn" type="button" id="pickSettings" title="How long loaded pull requests and tours are kept">Settings</button>
     <button class="btn" type="button" id="pickRefresh" title="Ask Claude Code to fetch the lists again">Refresh</button>
     <button class="iconbtn" type="button" id="pickClose" title="Close (Esc)" aria-label="Close">✕</button>
   </div>
@@ -363,6 +366,24 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   </div>
 </dialog>
 
+<dialog id="setDlg" class="picker narrow" aria-labelledby="setTitle">
+  <div class="pick-head">
+    <h2 id="setTitle">Settings</h2><span class="pick-age"></span>
+    <button class="iconbtn" type="button" id="setClose" title="Close (Esc)" aria-label="Close">✕</button>
+  </div>
+  <form class="sess-body" id="setForm">
+    <h3>Remove old pull requests and tours</h3>
+    <p class="hint">Days since the last activity: loading, a conversation message or a note. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
+    <div class="keep">
+      <label for="keepMergedTalk">Merged or closed PRs with a conversation or notes</label><input id="keepMergedTalk" type="number" min="1" step="1">
+      <label for="keepMerged">Merged or closed PRs without</label><input id="keepMerged" type="number" min="1" step="1">
+      <label for="keepOpen">Open PRs</label><input id="keepOpen" type="number" min="1" step="1">
+      <label for="keepTour">Tours</label><input id="keepTour" type="number" min="1" step="1">
+    </div>
+    <div><button class="btn" type="submit">Save and clean up now</button></div>
+  </form>
+</dialog>
+
 <div class="bar">
   <button class="mic" id="mic" type="button" title="Talk (Space). While Claude speaks, T cuts in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micLabel">Talk</span></button>
   <span class="status" id="status">Ready</span>
@@ -378,7 +399,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.3.1</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.4.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -1539,6 +1560,58 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     refreshLists("pinned " + m[1]);
   });
 
+  // ---------- cleanup ----------
+  // Days to keep each kind of loaded PR or tour, counted from its last activity; null keeps it forever.
+  const KEEP = { mergedTalk: 14, merged: 3, open: null, tour: null };
+  const KEEP_IDS = { mergedTalk: "keepMergedTalk", merged: "keepMerged", open: "keepOpen", tour: "keepTour" };
+  const keepOf = (c) => ({ ...KEEP, ...(c || {}) });
+  // Which setting applies to a loaded item, and when it was last active.
+  function keepRule(p, turns, notes) {
+    const talk = turns.length > 0 || notes.length > 0;
+    const kind = isTour(p) ? "tour" : p.state === "merged" || p.state === "closed" ? (talk ? "mergedTalk" : "merged") : "open";
+    const last = Math.max(Date.parse(p.loadedAt) || 0, ...turns.map((t) => Date.parse(t.createdAt) || 0), ...notes.map((n) => Date.parse(n.createdAt) || 0));
+    return { kind, last };
+  }
+  let cleaning = false;
+  async function cleanup() {
+    if (!db || cleaning || !S.prsReady) return;
+    cleaning = true;
+    const keep = keepOf(S.keep), removed = [];
+    try {
+      for (const [key, p] of Object.entries(S.prs)) {
+        if (key === S.key) continue;
+        const turns = (await db.collection("convos/" + key + "/turns").get()).docs;
+        const notes = (await db.collection("notes").where("pr", "==", key).get()).docs;
+        const { kind, last } = keepRule(p, turns.map((d) => d.data()), notes.map((d) => d.data()));
+        const days = keep[kind];
+        if (!days || !last || Date.now() - last < days * 86400000) continue;
+        const paths = turns.map((d) => "convos/" + key + "/turns/" + d.id).concat(notes.map((d) => "notes/" + d.id));
+        for (const c of ["files", "tree"]) for (const d of (await db.collection("prs/" + key + "/" + c).get()).docs) paths.push("prs/" + key + "/" + c + "/" + d.id);
+        for (const path of paths) await db.doc(path).delete();
+        for (const path of ["links/" + key, "handovers/" + key, "prs/" + key]) await db.doc(path).delete(); // prs/<key> last: a cleanup cut short is retried next time
+        removed.push(nameOf(p, key));
+      }
+    } catch (e) { say("sys", "Couldn't remove old pull requests (" + (e && e.code) + ")."); }
+    cleaning = false;
+    if (removed.length) say("sys", "Removed " + removed.length + " old " + (removed.length === 1 ? "item" : "items") + ": " + removed.join(", ") + ".");
+  }
+  const setDlg = $("setDlg");
+  $("pickSettings").onclick = () => {
+    const keep = keepOf(S.keep);
+    for (const [k, id] of Object.entries(KEEP_IDS)) $(id).value = keep[k] == null ? "" : keep[k];
+    setDlg.showModal();
+  };
+  $("setClose").onclick = () => setDlg.close();
+  setDlg.addEventListener("click", (e) => { if (e.target === setDlg) setDlg.close(); });
+  $("setForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const keep = {};
+    for (const [k, id] of Object.entries(KEEP_IDS)) { const n = Math.floor(Number($(id).value)); keep[k] = $(id).value.trim() && n >= 1 ? n : null; }
+    try { await db.doc("config/cleanup").set({ ...keep, updatedAt: new Date().toISOString() }); }
+    catch (err) { say("sys", "Couldn't save the settings (" + (err && err.code) + ")."); return; }
+    S.keep = keep; setDlg.close(); cleanup();
+  });
+
   // ---------- notes ----------
   async function addNote(text, line) {
     const v = S.view || {};
@@ -1739,6 +1812,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (c && (!S.catalog || c.updatedAt !== S.catalog.updatedAt)) S.refreshing = false;
       S.catalog = c; if (picker.open) renderPicker();
     }, died("the pull request lists"));
+    // Clean up once per visit, when the settings and the PR list are both in.
+    db.doc("config/cleanup").get().then((s) => { S.keep = s.exists ? s.data() : null; const go = () => S.prsReady ? cleanup() : setTimeout(go, 1000); go(); })
+      .catch(() => {}); // a viewer without access just keeps everything
     db.doc("config/pins").onSnapshot((s) => { S.pins = (s.exists && s.data().repos) || []; if (picker.open) renderPicker(); }, died("pinned repositories"));
     db.collection("notes").orderBy("createdAt").onSnapshot((q) => { S.notes = q.docs.map((d) => d.data()); renderNotes(); }, died("review notes"));
     // Claude Code drives the page by writing focus/current: show the code and say the words.

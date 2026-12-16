@@ -42,6 +42,7 @@ The plugin root is two levels up from this skill's base directory. There:
 | `handovers/<key>` | you | `{sessionId, title, url, state, detail, startedAt, updatedAt}`: a new session you started for this PR. `state` is `starting`, `needs_you`, `failed` or `done`; the page shows `needs_you` and `failed` as a banner |
 | `catalog/lists` | you | the picker's lists: `updatedAt`, `repos` (each `{name, pinned, prs, error?}`), `waiting` (PRs that ask for the user's review) |
 | `config/pins` | page | `{repos}`: the repositories the user pinned to the picker |
+| `config/cleanup` | page | `{mergedTalk, merged, open, tour}`: days to keep each kind of loaded PR or tour after its last activity (`null`: forever). When the page opens, it deletes older ones with their files, tree, conversation, notes, link and handover. A `prs/<key>` that is gone was removed this way: don't recreate it unless asked, and stop watching the PR |
 
 A write to an existing document needs its current `version` as `if_version`. List or get the document first, or use the version a previous write returned.
 
