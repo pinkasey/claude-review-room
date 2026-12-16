@@ -1606,7 +1606,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   let cleaning = false, cleanAgain = false;
   async function cleanup() {
-    if (!db || !S.prsReady) return;
+    if (!db || !S.prsReady || !S.notesReady || !S.seenReady) return; // without notes and views, a used PR looks unused
     if (cleaning) { cleanAgain = true; return; }
     cleaning = true;
     const keep = keepOf(S.keep), removed = [];
@@ -1888,11 +1888,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       S.catalog = c; if (picker.open) renderPicker();
     }, died("the pull request lists"));
     // Clean up once per visit, when the settings and the PR list are both in.
-    db.collection("seen").onSnapshot((q) => { q.docs.forEach((d) => { S.seen[d.id] = d.data().at; }); }, () => {});
-    db.doc("config/cleanup").get().then((s) => { S.keep = s.exists ? s.data() : null; S.keepReady = true; const go = () => S.prsReady ? cleanup() : setTimeout(go, 1000); go(); })
+    db.collection("seen").onSnapshot((q) => { q.docs.forEach((d) => { S.seen[d.id] = d.data().at; }); S.seenReady = true; }, () => {});
+    db.doc("config/cleanup").get().then((s) => { S.keep = s.exists ? s.data() : null; S.keepReady = true; const go = () => S.prsReady && S.notesReady && S.seenReady ? cleanup() : setTimeout(go, 1000); go(); })
       .catch(() => {}); // a viewer without access just keeps everything
     db.doc("config/pins").onSnapshot((s) => { S.pins = (s.exists && s.data().repos) || []; if (picker.open) renderPicker(); }, died("pinned repositories"));
-    db.collection("notes").orderBy("createdAt").onSnapshot((q) => { S.notes = q.docs.map((d) => d.data()); renderNotes(); }, died("review notes"));
+    db.collection("notes").orderBy("createdAt").onSnapshot((q) => { S.notes = q.docs.map((d) => d.data()); S.notesReady = true; renderNotes(); }, died("review notes"));
     // Claude Code drives the page by writing focus/current: show the code and say the words.
     db.doc("focus/current").onSnapshot((s) => {
       const f = s.exists ? s.data() : {}; const ts = String(f.ts || "");
