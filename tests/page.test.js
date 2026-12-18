@@ -20,8 +20,9 @@ const DATA = {
 // A fake of the claude.ai runtime: db snapshots from DATA, and logging comments and tts.
 const FAKE = `window.__D = ${JSON.stringify(DATA)}; window.__log = [];
 const snap = (cb, v) => { setTimeout(() => cb(v), 0); return () => {}; };
-const db = { collection: (p) => { const q = { onSnapshot: (cb) => snap(cb, { docs: (__D[p] || []).map((d) => ({ id: d.id, data: () => d.data })) }), orderBy: () => q, add: async () => ({}) }; return q; },
-  doc: (p) => ({ onSnapshot: (cb) => snap(cb, { exists: !!__D[p], data: () => __D[p] }), set: async () => {} }) };
+const docs = (p) => ({ docs: (__D[p] || []).map((d) => ({ id: d.id, data: () => d.data })) }), one = (p) => ({ exists: !!__D[p], data: () => __D[p] });
+const db = { collection: (p) => { const q = { onSnapshot: (cb) => snap(cb, docs(p)), get: async () => docs(p), orderBy: () => q, where: () => q, add: async () => ({}) }; return q; },
+  doc: (p) => ({ onSnapshot: (cb) => snap(cb, one(p)), get: async () => one(p), set: async () => {} }) };
 const comments = { customAnchors: async (cb) => { window.__cb = cb; return {
     compose: async (a) => { __log.push("compose " + a); return { opened: true }; },
     placed: (m) => __log.push("placed " + Object.keys(m).sort().join(",")),
