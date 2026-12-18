@@ -89,7 +89,7 @@ The code view uses the same colours per line. On an orange line, a darker green 
 
 Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html` from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
 
-Unit tests run on every pull request (`.github/workflows/tests.yml`). To run them locally:
+Unit tests run on every pull request (`.github/workflows/ci.yml`). To run them locally:
 
 ```bash
 python3 -m unittest discover tests
