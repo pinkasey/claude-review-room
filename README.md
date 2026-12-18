@@ -81,7 +81,7 @@ The code view uses the same colours per line. On an orange line, a darker green 
 - **Voice:** speaking and listening work in Chrome and Edge on a computer. The Claude mobile apps, Safari and Firefox can't use them; there you can type and read. Android Chrome is untested.
 - **One at a time:** you can't dictate while Claude is speaking. Press Space to pause or T to cut in.
 - **Deep questions need a running session.** A Claude Code session on the web stops after a while of inactivity; the page then shows that no session is linked. Ask any session with the plugin to open the Review Room again to relink it.
-- **Quick answers use your Claude usage**, and see only the PR's diff and what's on screen, not the rest of the repository.
+- **Quick answers use your Claude usage**, and see only the PR's diff, what's on screen and a short project brief Claude Code writes when it loads the PR (the ids, rules and decisions the code refers to), not the rest of the repository. When the answer isn't there, they offer to ask Claude Code instead of guessing.
 - **Large repositories in a tour:** the tour loads about 40 files; the rest load one click at a time. GitHub's file list stops at about 100,000 files; Claude tells you when it was cut short.
 - **Large PRs:** the loader takes the first 100 changed files, and leaves out the content of files over about 400 KB.
 - **Sharing:** the page holds the code of the PRs you load, your conversations and your notes. Anyone you share the page with can read them, so don't share it if the code is private.

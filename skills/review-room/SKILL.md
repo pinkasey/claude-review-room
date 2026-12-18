@@ -28,8 +28,8 @@ The plugin root is two levels up from this skill's base directory. There:
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `tourSha` (the commit the tour was last checked against; the page warns when it differs from `sha`), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour) |
-| `prs/<key>` (tour) | you | one repository tour: `kind: "tour"`, `repo`, `slug`, `title`, `prompt` (what the user asked to see, or empty), `ref`, `sha`, `tourSha`, `url`, `follow` (keep it current with new commits), `summary`, `loadedAt`, `steps` |
+| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `tourSha` (the commit the tour was last checked against; the page warns when it differs from `sha`), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour), `context` (the project brief, step 4) |
+| `prs/<key>` (tour) | you | one repository tour: `kind: "tour"`, `repo`, `slug`, `title`, `prompt` (what the user asked to see, or empty), `ref`, `sha`, `tourSha`, `url`, `follow` (keep it current with new commits), `summary`, `loadedAt`, `steps`, `context` |
 | `prs/<key>/files/<id>` | you | one changed file: `path`, `status`, `patch`, `content`, `added` (line numbers). In a tour, a loaded file, with `status: "unchanged"` and no `patch` |
 | `prs/<key>/tree/<n>` | you | a tour's file list: `paths`, each `[path, size]`. The page lists the files not loaded in grey |
 | `state/current` | you, page | `{key}`: the PR the page shows |
@@ -85,8 +85,15 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    - `say` is spoken aloud. Write 2 to 5 short sentences: what this code does and what a reviewer should watch for. Use no markdown or code, and name identifiers plainly.
    - Line numbers are new-file line numbers. Check each range against the file's `content`.
    - Put real concerns in the stops, and say when you are not sure.
-4. Set `steps` in `<scratch>/load/prs/<key>.json` to the tour, and `tourSha` to its `sha`.
-5. One `batch` (at most 50 writes and 1 MiB; split larger PRs and write `prs/<key>` last):
+4. Write the project brief. The page's quick answers see only the diff, the file on screen and the recent conversation, so a question about why the code is the way it is ("what does 2.7b mean here?", "doesn't this belong on the user?") needs context from outside the diff. The brief is plain text, at most about 3 KB, in these parts, each only if the repository has it:
+   - **Ids and names the code uses:** plan task and phase ids, decision ids, rule or spec ids that appear in the changed files' comments, strings or names, each with one line saying what it is ("2.7b: the login work, later"). Collect them by searching the diff for id-like tokens, and look each one up in the repository's plans, specs and decision records.
+   - **Standing rules the change follows:** the project's architectural and product rules that explain choices in this diff, one line each, from the repository's instructions (AGENTS.md, CLAUDE.md, ADRs) and from what this session knows of the project. Only rules a reader would otherwise ask about.
+   - **Decisions index:** when the pull request implements a list of decisions (a decisions file, an RFC), one line per decision with its id and outcome, so an id in the code resolves without opening the file.
+   - **Where things live:** the few files that hold the decisions, specs and plans the code points to, each with one line.
+
+   Write only what you checked in the repository or the session, never a guess. Leave out anything private (names of people other than the authors, personal details), since the page and its quick calls see the brief.
+5. In `<scratch>/load/prs/<key>.json`, set `steps` to the tour, `tourSha` to its `sha`, and `context` to the brief.
+6. One `batch` (at most 50 writes and 1 MiB; split larger PRs and write `prs/<key>` last):
    - `set` each `prs/<key>/files/<id>` from its file.
    - `set` `prs/<key>`.
    - `set` `state/current` to `{key, updatedAt}`.
@@ -94,14 +101,14 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    - `delete` any files of the same PR left over from an earlier load.
 
    Pass `if_version` for documents that exist.
-6. In a cloud session, call `subscribe_pr_activity` for the PR (see "Watch for merges").
-7. Tell the user what loaded and how many stops the tour has. The page switches to it, and it appears in the page's PR menu.
+7. In a cloud session, call `subscribe_pr_activity` for the PR (see "Watch for merges").
+8. Tell the user what loaded and how many stops the tour has. The page switches to it, and it appears in the page's PR menu.
 
 **Keep it current.** When you push to the branch of a pull request that is loaded in the Review Room, reload it there in the same turn, without being asked: the page can't see pushes, and the user expects it to show the branch as it is now. `load_pr.py` records each loaded PR's branch, and the plugin's hook reminds you after a `git push` to one of them.
 
 1. Get `prs/<key>`. If it is gone, the page removed it: skip the reload. Run `load_pr.py` again, into a fresh folder.
-2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop. Then set `tourSha` to the new `sha`. If you can't check the tour now, keep the old `tourSha`: the page then tells the user the tour is from an older commit.
-3. One batch, as in step 5, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone. If the batch is refused because `prs/<key>` is gone, the page removed it meanwhile: delete the files you wrote, if any, and don't load it again.
+2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop. Then set `tourSha` to the new `sha`. Keep `context` too, and update it only if the push added or changed an id, rule or decision it covers. If you can't check the tour now, keep the old `tourSha`: the page then tells the user the tour is from an older commit.
+3. One batch, as in step 6, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone. If the batch is refused because `prs/<key>` is gone, the page removed it meanwhile: delete the files you wrote, if any, and don't load it again.
 4. Tell the user in one line that the Review Room shows the push.
 
 **Check for new commits.** The page can't reach GitHub, so a push by someone else shows only when you notice it. Skip a PR whose `prs/<key>` is gone. Check a loaded PR when you refresh the picker (section 2, step 5), when a GitHub event about it wakes you (a review, a comment, CI), and before you answer a page question about it:
@@ -120,13 +127,13 @@ A tour shows a repository at one commit, with no pull request: the user asks for
 2. Choose a short slug for the tour, from what the user asked: `devops`, `billing-flow`, `overview` when they asked for nothing in particular. Lower case, digits and dashes, at most 40. If `prs/OWNER~REPO@tour-<slug>` exists for a different prompt, pick another slug; for the same prompt, ask the user whether to replace it.
 3. Explore the repository at the ref (the default branch unless the user named a branch): read its README, layout and the code the prompt is about. Then pick 6 to 12 stops, and the files they need: the stops' files and the few files a reader will want next to them. Stay within about 40 files and 2 MB.
 4. `python3 -I <root>/tools/load_repo.py OWNER/REPO <slug> <scratch>/tour [--ref REF] PATH...`. Tell the user every `NOTE` and `WARN` line.
-5. Write the tour as in section 3, step 3, but `say` explains how the code works and how it connects, for someone new to it, rather than what a reviewer should watch. In `<scratch>/tour/prs/<key>.json`, set `title` (a few words), `prompt` (the user's words, or empty), `summary` (2 to 4 sentences on what the tour covers), `follow` (true only if the user asked to keep it current), `steps`, and `tourSha` to its `sha`.
+5. Write the tour as in section 3, step 3, but `say` explains how the code works and how it connects, for someone new to it, rather than what a reviewer should watch. In `<scratch>/tour/prs/<key>.json`, set `title` (a few words), `prompt` (the user's words, or empty), `summary` (2 to 4 sentences on what the tour covers), `follow` (true only if the user asked to keep it current), `steps`, `tourSha` to its `sha`, and `context` to a project brief for what the tour covers, written as in section 3, step 4.
 6. One `batch` (split as in section 3; write `prs/<key>` last): `set` each `prs/<key>/tree/<n>` and each `prs/<key>/files/<id>`, `set` `prs/<key>`, `set` `state/current`, and `set` `links/<key>` to this session unless you are handing the tour over (section 6). Replacing a tour: `delete` its old files and tree documents too.
 7. Tell the user what the tour covers, how many stops it has, and that grey files load on a click. Tours stay; each one is in the page's menu, and in its picker under its repository with its prompt.
 
 **"Load file PATH into tour KEY."** The user clicked a grey file. Run `load_repo.py` with the tour's `repo`, `slug` and `--ref <the tour's sha>` and only that path, into a fresh folder, and `set` only the `prs/<key>/files/<id>` it wrote: never the tour's `prs/<key>` or tree, which would lose its stops. The page opens the file when it arrives.
 
-**Keep it current.** Only a tour with `follow: true`. When you refresh the picker and before you answer a page question about it, get the ref's sha (`gh api repos/OWNER/REPO/commits/REF --jq .sha`). If it moved, run `load_repo.py` at the ref with the paths of all the tour's loaded files, then move the stops as in section 3's "Keep it current" (and set `tourSha` if you checked them), keep `title`, `prompt`, `summary` and `follow`, and write the files, the tree and `prs/<key>` in one batch; `delete` tree documents and files that are gone. A tour without `follow` stays at its commit.
+**Keep it current.** Only a tour with `follow: true`. When you refresh the picker and before you answer a page question about it, get the ref's sha (`gh api repos/OWNER/REPO/commits/REF --jq .sha`). If it moved, run `load_repo.py` at the ref with the paths of all the tour's loaded files, then move the stops as in section 3's "Keep it current" (and set `tourSha` if you checked them), keep `title`, `prompt`, `summary`, `follow` and `context`, and write the files, the tree and `prs/<key>` in one batch; `delete` tree documents and files that are gone. A tour without `follow` stays at its commit.
 
 **Notes on a tour** have no pull request to go to, so they stay on the page. When the user asks what to do with them (the page's "What should I do with these?" button sends "I took N notes on tour KEY…"), and when you finish a tour's work in a session that has some, list the tour's notes (`notes` where `pr` is its key) with their `path:line`, and ask with `AskUserQuestion` what to do with them: open an issue, write them to a file, start fixing them on a new branch, or leave them. Do nothing with them before the user answers.
 
