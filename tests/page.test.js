@@ -27,7 +27,8 @@ const comments = { customAnchors: async (cb) => { window.__cb = cb; return {
     compose: async (a) => { __log.push("compose " + a); return { opened: true }; },
     placed: (m) => __log.push("placed " + Object.keys(m).sort().join(",")),
     domAnchor: () => ["#x", { x: 1, y: 1 }], open: async () => {}, exitMode() {}, release() {} }; },
-  canSendToClaude: async () => "available", anchorFor: async () => ({}) };
+  canSendToClaude: async () => "available", anchorFor: async () => ({}),
+  sendToClaude: async (m) => { __log.push("send " + m.text); await new Promise((r) => setTimeout(r, 300)); } };
 let hs = [], st = "idle", cur = null; const set = (s, r) => { st = s; hs.forEach((f) => f({ state: s, reason: r })); };
 const tts = { onState: (f) => { hs.push(f); return () => {}; }, active: () => st !== "idle",
   speak: () => new Promise((ok, no) => { cur = { ok, no }; set("speaking"); }),
@@ -115,5 +116,16 @@ test("read aloud: the Pause button pauses and resumes", async () => {
   await p.waitForFunction(() => !document.getElementById("pause").disabled);
   await btn.click({ timeout: 2000 });
   assert.deepStrictEqual(p.errors, []);
+  await p.close();
+});
+
+test("a question goes to Claude Code once, even if Enter is pressed again while it sends", async () => {
+  const p = await open();
+  await p.fill("#say", "Why round?"); await p.press("#say", "Enter"); // no quick answers in the fake: it goes to Claude Code
+  await p.evaluate(() => document.activeElement.blur());
+  await p.keyboard.press("Enter"); await p.keyboard.press("Enter"); // Enter outside the box sends the pending question
+  await p.waitForFunction(() => document.getElementById("status").textContent === "Waiting for Claude Code");
+  await p.waitForTimeout(400);
+  assert.strictEqual((await p.evaluate(() => __log)).filter((l) => l.startsWith("send ")).length, 1);
   await p.close();
 });
