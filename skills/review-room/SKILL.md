@@ -28,12 +28,12 @@ The plugin root is two levels up from this skill's base directory. There:
 
 | Path | Written by | Holds |
 | --- | --- | --- |
-| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `tourSha` (the commit the tour was last checked against; the page warns when it differs from `sha`), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary`, `loadedAt`, `steps` (the tour), `context` (the project brief, step 4) |
+| `prs/<key>` | you | one loaded PR: `repo`, `number`, `title`, `url`, `head`, `sha` (the head commit it was loaded at), `tourSha` (the commit the tour was last checked against; the page warns when it differs from `sha`), `state` (`open`, `closed` or `merged`; the page shows it as a badge), `summary` (its description), `loadedAt`, `steps` (the tour), `descriptionSay` (what the tour says about the description, section 3, step 3), `context` (the project brief, step 4) |
 | `prs/<key>` (tour) | you | one repository tour: `kind: "tour"`, `repo`, `slug`, `title`, `prompt` (what the user asked to see, or empty), `ref`, `sha`, `tourSha`, `url`, `follow` (keep it current with new commits), `summary`, `loadedAt`, `steps`, `context` |
 | `prs/<key>/files/<id>` | you | one changed file: `path`, `status`, `patch`, `content`, `added` (line numbers). In a tour, a loaded file, with `status: "unchanged"` and no `patch` |
 | `prs/<key>/tree/<n>` | you | a tour's file list: `paths`, each `[path, size]`. The page lists the files not loaded in grey |
 | `state/current` | you, page | `{key}`: the PR the page shows |
-| `state/position` | page | what the user is looking at: `path`, `start`/`end` (highlighted), `visible` (`{start, end}`), `pr`, `step` (0-based) |
+| `state/position` | page | what the user is looking at: `path` (`PR description` is the pull request's description, `summary`; its lines are the description's), `start`/`end` (highlighted; 0 for the description as a whole), `visible` (`{start, end}`), `pr`, `step` (0-based place in `steps`; -1 before the tour or on the description) |
 | `convos/<key>/turns/<id>` | page, you | the conversation: `role` (`you` or `claude`), `text`, `ctx`, `createdAt` |
 | `notes/<id>` | page | review notes: `pr`, `path`, `line`, `endLine`, `text`, `createdAt`, `posted` |
 | `focus/current` | you | code to show and words to say: `ts`, `pr`, `path`, `start`, `end`, `say`; or `code` with `codeStart` for a file outside the PR |
@@ -44,6 +44,7 @@ The plugin root is two levels up from this skill's base directory. There:
 | `seen/<key>` | page | `{at}`: when the user last opened this PR or tour, for "least recently used" |
 | `state/cleaning` | page | `{by, until}`: the open tab that is cleaning up, so only one does |
 | `config/pins` | page | `{repos}`: the repositories the user pinned to the picker |
+| `config/tour` | page | `{description, repos}`: whether tours start with the pull request's description (default true), and the repositories that differ, each `{repo, description}` |
 | `config/cleanup` | page | `{mergedTalk, merged, open, tour, max}`: days to keep each kind of loaded PR or tour after it was last used (`null`: forever), and how many to keep loaded at most (default 15). When the page opens, and when a load goes past `max`, it deletes the expired ones and then the least recently used, skipping any with unposted notes and any it asked you to load in the last 10 minutes, with their files, tree, conversation, notes, link, handover and `seen` document. Before it asks you to load something new past `max`, the page warns the user itself. When the user asks you, not the page, to load a new PR or tour and `prs` already holds `max` (or 15 with no `config/cleanup`), say in your reply that the page will remove the least recently used one, and that Settings in the picker lets them choose what to remove instead. A `prs/<key>` that is gone was removed this way: don't recreate it unless asked, and stop watching the PR |
 
 A write to an existing document needs its current `version` as `if_version`. List or get the document first, or use the version a previous write returned.
@@ -85,6 +86,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    - `say` is spoken aloud. Write 2 to 5 short sentences: what this code does and what a reviewer should watch for. Use no markdown or code, and name identifiers plainly.
    - Line numbers are new-file line numbers. Check each range against the file's `content`.
    - Put real concerns in the stops, and say when you are not sure.
+   - The page itself makes the PR's description the first stop, when the user's settings say so. Don't write a stop for it. Unless the PR has no description, always write `descriptionSay`, what the page says there, whatever `config/tour` holds: 2 to 5 short sentences, spoken like `say`, on what the author says the change is for and how it goes about it. Mention where the diff doesn't match the description, or leaves out something it promises.
 4. Write the project brief. The page's quick answers see only the diff, the file on screen and the recent conversation, so a question about why the code is the way it is ("what does 2.7b mean here?", "doesn't this belong on the user?") needs context from outside the diff. The brief is plain text, at most about 3 KB, in these parts, each only if the repository has it:
    - **Ids and names the code uses:** plan task and phase ids, decision ids, rule or spec ids that appear in the changed files' comments, strings or names, each with one line saying what it is ("2.7b: the login work, later"). Collect them by searching the diff for id-like tokens, and look each one up in the repository's plans, specs and decision records.
    - **Standing rules the change follows:** the project's architectural and product rules that explain choices in this diff, one line each, from the repository's instructions (AGENTS.md, CLAUDE.md, ADRs) and from what this session knows of the project. Only rules a reader would otherwise ask about.
@@ -92,7 +94,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
    - **Where things live:** the few files that hold the decisions, specs and plans the code points to, each with one line.
 
    Write only what you checked in the repository or the session, never a guess. Leave out anything private (names of people other than the authors, personal details), since the page and its quick calls see the brief.
-5. In `<scratch>/load/prs/<key>.json`, set `steps` to the tour, `tourSha` to its `sha`, and `context` to the brief.
+5. In `<scratch>/load/prs/<key>.json`, set `steps` to the tour, `descriptionSay` to its words on the description, `tourSha` to its `sha`, and `context` to the brief.
 6. One `batch` (at most 50 writes and 1 MiB; split larger PRs and write `prs/<key>` last):
    - `set` each `prs/<key>/files/<id>` from its file.
    - `set` `prs/<key>`.
@@ -107,7 +109,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 **Keep it current.** When you push to the branch of a pull request that is loaded in the Review Room, reload it there in the same turn, without being asked: the page can't see pushes, and the user expects it to show the branch as it is now. `load_pr.py` records each loaded PR's branch, and the plugin's hook reminds you after a `git push` to one of them.
 
 1. Get `prs/<key>`. If it is gone, the page removed it: skip the reload. Run `load_pr.py` again, into a fresh folder.
-2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop. Then set `tourSha` to the new `sha`. Keep `context` too, and update it only if the push added or changed an id, rule or decision it covers. If you can't check the tour now, keep the old `tourSha`: the page then tells the user the tour is from an older commit.
+2. Keep the tour (`steps` from `prs/<key>`): fix the line ranges that moved, check each against the new `content`, and add or change stops only where the push changed something worth a stop. Then set `tourSha` to the new `sha`. Keep `descriptionSay` too, and rewrite it if the description (`summary`) changed or the push made it wrong. Keep `context` too, and update it only if the push added or changed an id, rule or decision it covers. If you can't check the tour now, keep the old `tourSha`: the page then tells the user the tour is from an older commit.
 3. One batch, as in step 6, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone. If the batch is refused because `prs/<key>` is gone, the page removed it meanwhile: delete the files you wrote, if any, and don't load it again.
 4. Tell the user in one line that the Review Room shows the push.
 
@@ -144,7 +146,7 @@ The page posts its requests as comments sent to Claude. They arrive as a turn he
 - If it names another session, do nothing and don't reply.
 - Otherwise handle it, then resolve the comment's thread (`ArtifactComments` `resolve`) without replying, so threads don't pile up on the page. The page shows the result itself. Reply in the thread only when you couldn't do what it asked, with one line on why.
 
-Comments the user writes on the code itself (not starting with `[Review Room]`) are named by the line they were made on: `OWNER/REPO#N · PATH:LINE` (or `OWNER/REPO · SLUG · PATH:LINE` for a tour). "This" in such a comment means that pull request, file and line, whichever pull request is on screen now. Answer it like any artifact comment, in its thread.
+Comments the user writes on the code itself (not starting with `[Review Room]`) are named by the line they were made on: `OWNER/REPO#N · PATH:LINE` (or `OWNER/REPO · SLUG · PATH:LINE` for a tour). "This" in such a comment means that pull request, file and line, whichever pull request is on screen now. A PATH of `PR description` is the pull request's description, not a file. Answer it like any artifact comment, in its thread.
 
 These are the kinds:
 
@@ -167,7 +169,7 @@ These are the kinds:
 When the user asks to post their notes:
 
 1. List `notes` where `pr` is the PR's key and `posted` is false.
-2. Show the user the notes as they will be posted: inline on `path:line` where the line is in the diff, else in the review summary. Ask with `AskUserQuestion` whether to post them as a comment-only review.
+2. Show the user the notes as they will be posted: inline on `path:line` where the line is in the diff, else in the review summary. A note whose `path` is `PR description` goes in the summary, as a comment on the description (`line` 0 means all of it). Ask with `AskUserQuestion` whether to post them as a comment-only review.
 3. On yes, post one review through the REST API (`gh api repos/OWNER/REPO/pulls/N/reviews` with `event: COMMENT`). Then `update` each posted note with `posted: true`, passing its `if_version`.
 4. Give the user the review's link.
 
