@@ -140,6 +140,7 @@ test("the description is above the files and is the tour's first stop by default
   await pathIs(p, "PR description"); // on screen before the tour starts
   assert.strictEqual(await p.locator("#descBtn.on").count(), 1);
   assert.strictEqual(await p.locator('.tree .file:has-text("description")').count(), 0);
+  assert.strictEqual(await p.locator("#overHead #hideFiles").count(), 1);
   await p.click("#play");
   assert.ok((await p.textContent("#path")) === "PR description" && (await stops(p)) === 2);
   await p.click("#next"); await pathIs(p, "docs/a.md:1–5");
@@ -176,5 +177,6 @@ test("Settings: the default and the repository's choice apply at once, on the sa
 test("a pull request without a description has none in the list or the tour", async () => {
   const p = await open(); await pathIs(p, "docs/a.md:1–5");
   assert.ok(await p.isHidden("#descBtn"));
+  await p.click("#filesHead #hideFiles"); assert.ok(await p.isHidden("#filesPane")); // the hide button is on the header that's left
   await p.close();
 });
