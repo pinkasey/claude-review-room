@@ -38,8 +38,8 @@ window.claude = { use: async (n) => ({ db, comments, tts })[n] || null };`;
 
 let browser, file;
 before(async () => {
-  file = path.join(ROOT, "page/.test.html");
-  fs.writeFileSync(file, "<!doctype html><html><head><meta charset=utf-8></head><body><script>" + FAKE + "</script>" + fs.readFileSync(path.join(ROOT, "page/review-room.html"), "utf8") + "</body></html>");
+  file = path.join(require("os").tmpdir(), `review-room-test-${process.pid}.html`);
+  fs.writeFileSync(file, `<!doctype html><html><head><meta charset=utf-8><base href="${require("url").pathToFileURL(path.join(ROOT, "page"))}/">` + "</head><body><script>" + FAKE + "</script>" + fs.readFileSync(path.join(ROOT, "page/review-room.html"), "utf8") + "</body></html>");
   browser = await chromium.launch();
 });
 after(async () => { await browser.close(); fs.rmSync(file, { force: true }); });
