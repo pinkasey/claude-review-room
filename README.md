@@ -89,7 +89,7 @@ The code view uses the same colours per line. On an orange line, a darker green 
 
 ## Testing changes
 
-Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html` from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
+Keep a second page, **Review Room dev**, for trying a branch before it ships. In a Claude Code session with the branch checked out, ask: "Publish `page/review-room.html`, with `page/review-room.css` as its `review-room.css` file, from this checkout as Review Room dev, link it to this session, and follow `skills/review-room/SKILL.md` from this checkout." The session follows the branch's skill directly, so nothing needs installing. The real Review Room skips the dev page.
 
 Unit tests run on every pull request (`.github/workflows/ci.yml`). To run them locally:
 
@@ -106,6 +106,7 @@ The second needs Node and Playwright with Chromium (`npm install --no-save playw
 ## Layout
 
 - `page/review-room.html`: the page. It shows the plugin version at the bottom right: bump it with `.claude-plugin/plugin.json`.
+- `page/review-room.css`: the page's styles, published beside it.
 - `tools/load_pr.py`: loads a pull request into JSON for the page's database (needs `gh`).
 - `tools/load_repo.py`: loads a repository tour: the file list and the files you name (needs `gh`).
 - `tools/list_prs.py`: lists recent and pinned repositories' open pull requests for the picker (needs `gh`).
