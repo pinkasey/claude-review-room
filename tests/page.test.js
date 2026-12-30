@@ -18,11 +18,11 @@ const DATA = {
 };
 
 // A fake of the claude.ai runtime: db snapshots from DATA, and logging comments and tts.
-const FAKE = `window.__D = ${JSON.stringify(DATA)}; window.__log = [];
+const FAKE = `window.__D = ${JSON.stringify(DATA)}; window.__log = []; Object.assign(__D, window.__extra);
 const snap = (cb, v) => { setTimeout(() => cb(v), 0); return () => {}; };
 const docs = (p) => ({ docs: (__D[p] || []).map((d) => ({ id: d.id, data: () => d.data })) }), one = (p) => ({ exists: !!__D[p], data: () => __D[p] });
 const db = { collection: (p) => { const q = { onSnapshot: (cb) => snap(cb, docs(p)), get: async () => docs(p), orderBy: () => q, where: () => q, add: async () => ({}) }; return q; },
-  doc: (p) => ({ onSnapshot: (cb) => snap(cb, one(p)), get: async () => one(p), set: async () => {} }) };
+  doc: (p) => ({ onSnapshot: (cb) => snap(cb, one(p)), get: async () => one(p), set: async (v) => { __log.push("set " + p + " " + JSON.stringify(v)); } }) };
 const comments = { customAnchors: async (cb) => { window.__cb = cb; return {
     compose: async (a) => { __log.push("compose " + a); return { opened: true }; },
     placed: (m) => __log.push("placed " + Object.keys(m).sort().join(",")),
@@ -44,8 +44,9 @@ before(async () => {
 });
 after(async () => { await browser.close(); fs.rmSync(file, { force: true }); });
 
-async function open() {
+async function open(extra) { // extra: documents that replace DATA's
   const p = await browser.newPage({ viewport: { width: 1200, height: 700 } });
+  if (extra) await p.addInitScript((x) => { window.__extra = x; }, extra);
   const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   p.errors = errors;
   await p.goto("file://" + file);
@@ -127,5 +128,55 @@ test("a question goes to Claude Code once, even if Enter is pressed again while 
   await p.waitForFunction(() => document.getElementById("status").textContent === "Waiting for Claude Code");
   await p.waitForTimeout(400);
   assert.strictEqual((await p.evaluate(() => __log)).filter((l) => l.startsWith("send ")).length, 1);
+  await p.close();
+});
+
+const DESCRIBED = { prs: [{ id: "acme~shop@42", data: { ...DATA.prs[0].data, summary: "# Why\r\n\r\nCharges were off by a cent.", descriptionSay: "It fixes rounding." } }] };
+const pathIs = (p, t) => p.waitForFunction((t) => document.getElementById("path").textContent === t, t);
+const stops = (p) => p.locator("#tline button").count();
+
+test("the description is above the files and is the tour's first stop by default", async () => {
+  const p = await open(DESCRIBED);
+  await pathIs(p, "PR description"); // on screen before the tour starts
+  assert.strictEqual(await p.locator("#descBtn.on").count(), 1);
+  assert.strictEqual(await p.locator('.tree .file:has-text("description")').count(), 0);
+  assert.strictEqual(await p.locator("#overHead #hideFiles").count(), 1);
+  await p.click("#play");
+  assert.ok((await p.textContent("#path")) === "PR description" && (await stops(p)) === 2);
+  await p.click("#next"); await pathIs(p, "docs/a.md:1–5");
+  assert.strictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem("rr-seen")))["acme~shop@42"].join(), "-1,0"); // places in the written tour
+  await p.click("#descBtn"); await pathIs(p, "PR description");
+  assert.deepStrictEqual(p.errors, []);
+  await p.close();
+});
+
+test("a repository can leave the description out of its tours; it stays above the files", async () => {
+  const p = await open({ ...DESCRIBED, "config/tour": { description: true, repos: [{ repo: "Acme/Shop", description: false }] } });
+  await pathIs(p, "docs/a.md:1–5");
+  assert.ok(await p.isVisible("#descBtn"));
+  assert.ok(await p.isHidden("#tline")); // one stop
+  await p.close();
+});
+
+test("Settings: the default and the repository's choice apply at once, on the same stop", async () => {
+  const p = await open(DESCRIBED);
+  await p.click("#play"); await p.click("#next"); await pathIs(p, "docs/a.md:1–5");
+  await p.selectOption("#prMenu", "__open"); await p.click("#pickSettings");
+  await p.click("#descOn");
+  assert.strictEqual(await stops(p), 1);
+  await p.click("#descRepos summary"); await p.selectOption("#descList select", "on");
+  assert.strictEqual(await stops(p), 2);
+  assert.strictEqual(await p.locator("#tline button").nth(1).getAttribute("aria-current"), "step");
+  const saved = (await p.evaluate(() => __log)).filter((l) => l.startsWith("set config/tour ")).pop();
+  const { description, repos } = JSON.parse(saved.slice("set config/tour ".length));
+  assert.deepStrictEqual({ description, repos }, { description: false, repos: [{ repo: "acme/shop", description: true }] });
+  assert.deepStrictEqual(p.errors, []);
+  await p.close();
+});
+
+test("a pull request without a description has none in the list or the tour", async () => {
+  const p = await open(); await pathIs(p, "docs/a.md:1–5");
+  assert.ok(await p.isHidden("#descBtn"));
+  await p.click("#filesHead #hideFiles"); assert.ok(await p.isHidden("#filesPane")); // the hide button is on the header that's left
   await p.close();
 });

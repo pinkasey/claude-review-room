@@ -87,6 +87,11 @@ header a { color: var(--accent); text-decoration: none; font-family: var(--mono)
 .picker.narrow { width: min(560px, calc(100vw - 32px)); }
 .sess-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 .sess-body p { margin: 0; }
+.perrepo summary { cursor: pointer; }
+.perrepo ul { margin-top: 8px; }
+.perrepo label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.perrepo label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perrepo select { flex: none; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .keep { display: grid; grid-template-columns: 1fr 5em; gap: 8px 12px; align-items: center; }
 .keep input { width: 100%; box-sizing: border-box; }
 .kl { display: flex; align-items: center; gap: 4px; }
@@ -108,6 +113,12 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .sizer { position: absolute; left: -13px; top: 0; bottom: 0; width: 10px; cursor: col-resize; border-radius: 4px; touch-action: none; }
 .sizer:hover, .sizer:focus-visible, .sizer.drag { background: var(--accent-soft); }
 .files { width: 260px; }
+/* The PR's description: in a section of its own above the files, so it doesn't read as one of them. */
+#overview { flex: none; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.descbtn { display: flex; gap: 8px; align-items: center; width: calc(100% - 16px); margin: 6px 8px 0; text-align: left; border: 0; border-radius: 4px; background: none; padding: 4px 8px; font-size: 13px; }
+.descbtn svg { flex: none; color: var(--muted); }
+.descbtn:hover { background: var(--you); }
+.descbtn.on { background: var(--accent-soft); font-weight: 600; }
 .files input { margin: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); min-width: 0; }
 .tree { flex: 1; overflow: auto; padding: 0 4px 8px; font-size: 13px; }
 .tree details > summary { list-style: none; cursor: pointer; padding: 3px 6px; border-radius: 4px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -129,6 +140,7 @@ main:has(> #filesPane[hidden]):has(> #talkPane[hidden]) { grid-template-columns:
 .tourrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .tourform ul { margin: 0; padding: 0; list-style: none; }
 .notes .btn { margin-top: 6px; }
+#hideFiles { margin-left: auto; }
 .iconbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 0 6px; line-height: 1.6; }
 .pane { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .pane-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); min-width: 0; }
@@ -294,7 +306,9 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 
 <main>
   <aside class="pane files" id="filesPane" aria-label="Changed files">
-    <div class="pane-head"><span id="filesTitle">Files changed</span> <span class="stopnum" id="fileCount"></span><button class="iconbtn" id="hideFiles" type="button" title="Hide the file list (F)" aria-label="Hide the file list">«</button></div>
+    <div id="overview" hidden><div class="pane-head" id="overHead">Overview</div>
+      <button class="descbtn" id="descBtn" type="button" title="What the author wrote about this pull request"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>PR description</button></div>
+    <div class="pane-head" id="filesHead"><span id="filesTitle">Files changed</span> <span class="stopnum" id="fileCount"></span><button class="iconbtn" id="hideFiles" type="button" title="Hide the file list (F)" aria-label="Hide the file list">«</button></div>
     <input id="fileFilter" type="search" placeholder="Filter files" aria-label="Filter files" autocomplete="off">
     <div class="tree" id="tree"><div class="none">No files yet.</div></div>
   </aside>
@@ -375,6 +389,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     <h2 id="setTitle">Settings</h2><span class="pick-age"></span>
     <button class="iconbtn" type="button" id="setClose" title="Close (Esc)" aria-label="Close">✕</button>
   </div>
+  <div class="sess-body">
+    <h3>Guided tour</h3>
+    <label class="opt"><input type="checkbox" id="descOn"> Start each pull request's tour with its description</label>
+    <details class="perrepo" id="descRepos"><summary class="hint">Different for some repositories</summary><ul id="descList"></ul></details>
+  </div>
   <form class="sess-body" id="setForm">
     <h3>Remove old pull requests and tours</h3>
     <p class="hint">Days since it was last used: loaded, viewed, talked about or noted. Items with notes you haven't posted are kept until you remove them here. Leave a field empty to keep those forever. Removing deletes the files, the conversation and the notes. The one on screen is never removed.</p>
@@ -414,7 +433,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   <button class="btn deep" id="deep" type="button" title="Send the question to Claude Code (Enter)" hidden>Ask Claude Code</button>
   <label class="opt" title="The model that answers quick questions on this page. Questions about the whole repository go to Claude Code either way">Model <select id="tier"><option value="quick" data-model="claude-haiku-5-5">Haiku 5.5 · fast</option><option value="default" data-model="claude-sonnet-5-5">Sonnet 5.5 · balanced</option><option value="complex" data-model="claude-opus-5-5">Opus 5.5 · most capable</option></select></label>
   <label class="opt">Speech <select id="lang"><option value="">English</option><option value="he">עברית</option></select></label>
-  <span class="ver" title="Review Room plugin version">v1.5.2</span><!-- keep in step with .claude-plugin/plugin.json -->
+  <span class="ver" title="Review Room plugin version">v1.6.0</span><!-- keep in step with .claude-plugin/plugin.json -->
 </div>
 
 <script>
@@ -489,7 +508,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (!window.hljs || !lang) return null;
     try { return hljs.highlight(line, { language: lang, ignoreIllegals: true }).value; } catch { return null; }
   }
-  function fileByPath(p) { return Object.values(S.files).find((f) => f.path === p || f.path.endsWith("/" + p)); }
+  // The PR's description is shown as a Markdown file of its own, which isn't one of the changed files.
+  const DESC = "PR description";
+  const descFile = () => { const t = S.pr && !isTour(S.pr) ? String(S.pr.summary || "").replace(/\r\n?/g, "\n") : ""; return t.trim() ? { path: DESC, desc: true, status: "description", content: t, added: [] } : null; };
+  const spot = (v) => v.path + (v.start ? ":" + v.start + "–" + v.end : ""); // no lines: the description as a whole
+  function fileByPath(p) { if (p === DESC) return descFile(); return Object.values(S.files).find((f) => f.path === p || f.path.endsWith("/" + p)); }
 
   // view = {path, start, end, code?, codeStart?}
   function show(view) {
@@ -500,11 +523,12 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     else { say("sys", "Can't show " + view.path + (isTour(S.pr) ? ": it isn't loaded yet. Click it in the file list to have Claude Code load it." : ": it isn't loaded.")); return false; }
     if (!histMove && S.view && S.view.path !== (f ? f.path : view.path)) { hist.back.push(here()); hist.back = hist.back.slice(-50); hist.fwd = []; renderHist(); }
     S.viewArg = view;
-    S.view = { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
+    const whole = f && f.desc && !view.start; // nothing to point at
+    S.view = whole ? { path: DESC, start: 0, end: 0 } : { path: f ? f.path : view.path, start: Number(view.start) || first, end: Number(view.end) || Number(view.start) || first };
     S.viewLines = lines; S.viewFirst = first; S.viewAdded = added; S.seen = null;
-    $("path").textContent = S.view.path + ":" + S.view.start + "–" + S.view.end;
-    const canPreview = !!f && isMd(f.path) && f.status !== "removed";
-    $("mdMode").hidden = !canPreview; $("chNav").hidden = !f || isTour(S.pr);
+    $("path").textContent = spot(S.view);
+    const canPreview = !!f && (f.desc || isMd(f.path)) && f.status !== "removed";
+    $("mdMode").hidden = !canPreview; $("chNav").hidden = !f || f.desc || isTour(S.pr);
     $("mdPreview").setAttribute("aria-pressed", String(!S.mdCode)); $("mdCode").setAttribute("aria-pressed", String(S.mdCode));
     const box = $("code"); box.textContent = ""; box.classList.toggle("md", canPreview && !S.mdCode);
     if (canPreview && !S.mdCode) { renderMd(f); trackSeen(); savePosition(); markActive(); return true; }
@@ -850,6 +874,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   function markActive() {
     document.querySelectorAll("#tree .file").forEach((b) => b.classList.toggle("on", !!S.view && b.dataset.path === S.view.path));
+    $("descBtn").classList.toggle("on", !!S.view && S.view.path === DESC);
   }
   function setFilesShown(on) {
     $("filesPane").hidden = !on; $("showFiles").hidden = on;
@@ -857,6 +882,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   $("hideFiles").onclick = () => setFilesShown(false);
   $("showFiles").onclick = () => setFilesShown(true);
+  $("descBtn").onclick = () => show({ path: DESC });
   $("fileFilter").addEventListener("input", renderTree);
   try { if (localStorage.getItem("rr-files") === "0") setFilesShown(false); } catch {}
   // The conversation pane: hide it (C), or drag the bar on its left edge (or focus it and press ← →) to resize it.
@@ -885,7 +911,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   try { if (localStorage.getItem("rr-talk") === "0") setTalkShown(false); const w = Number(localStorage.getItem("rr-talkw")); if (w) setTalkWidth(w); } catch {}
   function savePosition() {
     if (!db || !S.view) return;
-    db.doc("state/position").set({ ...S.view, visible: S.seen, pr: S.key, step: S.step, updatedAt: new Date().toISOString() }).catch(() => {});
+    db.doc("state/position").set({ ...S.view, visible: S.seen, pr: S.key, step: S.step < 0 ? -1 : S.step - descStops(), updatedAt: new Date().toISOString() }).catch(() => {});
   }
 
   // ---------- speech out ----------
@@ -911,7 +937,19 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     markSeen(i); renderToc();
     $("play").textContent = "Repeat stop";
     show(st);
-    if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + " " + st.start + "-" + st.end + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : isTour(S.pr) && S.notes.some((n) => n.pr === S.key) ? "End of tour. Your notes are below: ask Claude Code what to do with them" : "End of tour. Ask anything")); }
+    if (speakIt && st.say) { record("claude", st.say, "[Tour stop " + (i + 1) + ": " + st.path + (st.start ? " " + st.start + "-" + st.end : "") + "]"); setStatus("Speaking"); speak(st.say).then(() => setStatus(i + 1 < S.steps.length ? "Say “next”, or ask" : isTour(S.pr) && S.notes.some((n) => n.pr === S.key) ? "End of tour. Your notes are below: ask Claude Code what to do with them" : "End of tour. Ask anything")); }
+  }
+
+  // Whether a pull request's tour starts with its description: config/tour holds a default and the repositories that differ.
+  const sameRepo = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+  function descInTour(repo) {
+    const c = S.tourCfg || {}, own = (c.repos || []).find((r) => sameRepo(r.repo, repo));
+    return own ? own.description : c.description !== false;
+  }
+  function tourSteps(p) {
+    const steps = (p && p.steps) || [];
+    if (!steps.length || !descFile() || !descInTour(p.repo)) return steps;
+    return [{ path: DESC, title: "Description", say: p.descriptionSay || "Let's start with the description the author wrote for this pull request." }, ...steps];
   }
 
   // ---------- table of contents ----------
@@ -928,7 +966,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       if (ch.name) { const h = el("div", "ch"); h.append(el("span", "", ch.name), el("span", "ct", ch.idx.length + (ch.idx.length === 1 ? " stop" : " stops"))); box.append(h); }
       for (const i of ch.idx) {
         const st = S.steps[i], b = el("button", "it" + (i === S.step ? " on" : seen.has(i) ? " done" : "")); b.type = "button";
-        b.append(el("span", "n", String(i + 1)), el("span", "t", stopTitle(st)), el("span", "w", st.path + ":" + st.start + "–" + st.end));
+        b.append(el("span", "n", String(i + 1)), el("span", "t", stopTitle(st)), el("span", "w", spot(st)));
         if (i === S.step) b.setAttribute("aria-current", "step");
         b.onclick = () => { if (onPick) onPick(); goStop(i); };
         box.append(b);
@@ -937,9 +975,11 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   }
   // Stops this viewer has opened, per tour; kept in the browser when it allows (not in a private window).
   const seenAll = (() => { try { return JSON.parse(localStorage.getItem("rr-seen") || "{}"); } catch { return {}; } })();
-  const seenStops = () => new Set(seenAll[S.key] || []);
+  // Saved by place in the written tour (the description is -1), so adding or dropping the description keeps them right.
+  const descStops = () => (S.steps[0] && S.steps[0].path === DESC ? 1 : 0);
+  const seenStops = () => new Set((seenAll[S.key] || []).map((i) => i + descStops()));
   function markSeen(i) {
-    seenAll[S.key] = [...new Set([...(seenAll[S.key] || []), i])];
+    seenAll[S.key] = [...new Set([...(seenAll[S.key] || []), i - descStops()])];
     try { localStorage.setItem("rr-seen", JSON.stringify(seenAll)); } catch {}
   }
   function renderToc() {
@@ -1220,22 +1260,22 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     if (tour) parts.push("Repository tour of " + S.pr.repo + " at " + (S.pr.ref || "") + " (commit " + String(S.pr.sha || "").slice(0, 7) + ") — " + (S.pr.title || "")
       + (S.pr.prompt ? "\nThe user asked for: " + S.pr.prompt : "") + "\n" + (S.pr.summary || "")
       + "\nOnly some of its " + (S.tree.length || "") + " files are loaded; the user can click any other in the file list to load it.");
-    else if (S.pr) parts.push("Pull request: " + S.pr.repo + "#" + S.pr.number + " — " + S.pr.title + "\n" + (S.pr.summary || ""));
+    else if (S.pr) parts.push("Pull request: " + S.pr.repo + "#" + S.pr.number + " — " + S.pr.title + "\n" + String(S.pr.summary || "").slice(0, 6000));
     if (S.pr && S.pr.context) parts.push("\nPROJECT BRIEF (written by Claude Code from the repository: ids, rules and decisions the code refers to):\n" + String(S.pr.context).slice(0, 6000));
     let budget = 150000;
     const left = [];
     for (const f of Object.values(S.files)) { const p = tour ? "\n--- " + f.path + " ---\n" + (f.content || "") : "\n--- diff of " + f.path + " ---\n" + (f.patch || ""); if (p.length > budget) { left.push(f.path); continue; } budget -= p.length; parts.push(p); }
     if (left.length) parts.push("\n(" + (tour ? "Files" : "Diffs") + " left out for size, so you have not seen them: " + left.join(", ") + ")");
-    if (S.steps.length) parts.push("\nTour stops:\n" + S.steps.map((s, i) => (i + 1) + ". " + s.path + " " + s.start + "-" + s.end).join("\n"));
+    if (S.steps.length) parts.push("\nTour stops:\n" + S.steps.map((s, i) => (i + 1) + ". " + spot(s)).join("\n"));
     if (S.view) {
       const f = fileByPath(S.view.path);
       const seen = S.seen || { start: S.view.start, end: S.view.end };
       const a = seen.start, b = Math.min(seen.end, a + 150); // what's visible, capped
       const body = S.viewLines.slice(a - S.viewFirst, b - S.viewFirst + 1)
         .map((t, i) => String(a + i).padStart(4) + (S.viewAdded.has(a + i) ? " +" : "  ") + " " + t).join("\n");
-      const about = tour ? (f ? "a loaded file" : "not loaded") : f ? (f.status || "modified") + " in this PR, " + (f.added || []).length + " added lines" : "not one of this PR's changed files";
+      const about = tour ? (f ? "a loaded file" : "not loaded") : f && f.desc ? "what the author wrote about this PR" : f ? (f.status || "modified") + " in this PR, " + (f.added || []).length + " added lines" : "not one of this PR's changed files";
       const stop = S.step >= 0 && S.steps[S.step] && S.steps[S.step].path === S.view.path ? ", on tour stop " + (S.step + 1) : "";
-      parts.push("\nWHAT THE USER IS LOOKING AT RIGHT NOW: " + S.view.path + " (" + about + stop + "), lines " + seen.start + "-" + seen.end + " visible, lines " + S.view.start + "-" + S.view.end + " highlighted. "
+      parts.push("\nWHAT THE USER IS LOOKING AT RIGHT NOW: " + S.view.path + " (" + about + stop + "), lines " + seen.start + "-" + seen.end + " visible" + (S.view.start ? ", lines " + S.view.start + "-" + S.view.end + " highlighted" : "") + ". "
         + "When they say this, here, this file or this code, they mean this. Lines marked + are added by the PR.\n" + body);
     }
     return parts.join("\n");
@@ -1244,7 +1284,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
 
   const PENDING = "Press Enter or Ask Claude Code to send: ";
   const tools = [
-    { name: "show_code", description: "Show lines of a file in the code pane. Path may be a changed file's path or its tail. Returns 'shown' or an error.",
+    { name: "show_code", description: "Show lines of a file in the code pane. Path may be a changed file's path or its tail, or 'PR description'. Returns 'shown' or an error.",
       inputSchema: { type: "object", properties: { path: { type: "string" }, start: { type: "integer" }, end: { type: "integer" } }, required: ["path", "start"] },
       execute: (a) => { if (!show({ path: String(a.path), start: Number(a.start), end: Number(a.end || a.start) })) throw new Error((isTour(S.pr) ? "Not loaded. Loaded files: " : "Unknown file. Changed files: ") + Object.values(S.files).map((f) => f.path).join(", ")); return "shown"; } },
     { name: "go_to_stop", description: "Go to tour stop n (1-based) and read its narration aloud after your reply. Returns 'ok'.",
@@ -1726,8 +1766,30 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   function openSettings() {
     const keep = keepOf(S.keep);
     for (const [k, id] of Object.entries(KEEP_IDS)) $(id).value = keep[k] == null ? "" : keep[k];
-    renderLoaded(); setDlg.showModal();
+    renderDescSettings(); renderLoaded(); setDlg.showModal();
   }
+  // The description in the tour: saved as soon as it changes, for every loaded pull request at once.
+  function renderDescSettings() {
+    const c = S.tourCfg || {}, own = c.repos || [], names = new Map();
+    for (const n of own.map((r) => r.repo).concat(Object.values(S.prs).filter((p) => !isTour(p)).map((p) => p.repo), S.pins, ((S.catalog && S.catalog.repos) || []).map((r) => r.name))) if (n && !names.has(n.toLowerCase())) names.set(n.toLowerCase(), n);
+    $("descOn").checked = c.description !== false;
+    $("descRepos").hidden = !names.size; $("descRepos").open = own.length > 0;
+    const ul = $("descList"); ul.textContent = "";
+    for (const name of [...names.values()].sort((a, b) => a.localeCompare(b))) {
+      const mine = own.find((r) => sameRepo(r.repo, name)), sel = el("select"), lb = el("label"), li = el("li");
+      sel.append(new Option("Default", ""), new Option("With description", "on"), new Option("Without", "off"));
+      sel.value = mine ? (mine.description ? "on" : "off") : "";
+      sel.onchange = () => { const rest = ((S.tourCfg || {}).repos || []).filter((r) => !sameRepo(r.repo, name)); saveTourCfg({ repos: sel.value ? rest.concat({ repo: name, description: sel.value === "on" }) : rest }); };
+      lb.append(el("span", "", name), sel); li.append(lb); ul.append(li);
+    }
+  }
+  async function saveTourCfg(change) {
+    const before = S.tourCfg, now = S.tourCfg = { description: true, repos: [], ...before, ...change, updatedAt: new Date().toISOString() };
+    applyCurrent(); // show it now; the snapshot confirms it
+    try { await db.doc("config/tour").set(now); }
+    catch (e) { if (S.tourCfg === now) { S.tourCfg = before; applyCurrent(); renderDescSettings(); } say("sys", "Couldn't save the settings (" + (e && e.code) + ")."); }
+  }
+  $("descOn").onchange = () => saveTourCfg({ description: $("descOn").checked });
   $("pickSettings").onclick = openSettings;
   $("setClose").onclick = () => setDlg.close();
   setDlg.addEventListener("click", (e) => { if (e.target === setDlg) setDlg.close(); });
@@ -1752,7 +1814,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
     const mine = S.notes.filter((n) => n.pr === prKey());
     $("notesTitle").textContent = isTour(S.pr) ? "Notes" : "Review notes";
     if (!mine.length) { const li = document.createElement("li"); li.style.cssText = "list-style:none;margin-left:-18px;color:var(--muted)"; li.textContent = "Say “note that…” to add one."; ul.append(li); return; }
-    for (const n of mine) { const li = document.createElement("li"); const c = document.createElement("code"); c.textContent = (n.path.split("/").pop() || "") + ":" + n.line + " "; li.append(c, document.createTextNode(n.text + (n.posted ? " (posted)" : ""))); ul.append(li); }
+    for (const n of mine) { const li = document.createElement("li"); const c = document.createElement("code"); c.textContent = (n.path.split("/").pop() || "") + (n.line ? ":" + n.line : "") + " "; li.append(c, document.createTextNode(n.text + (n.posted ? " (posted)" : ""))); ul.append(li); }
     // A tour has no pull request to post them to: Claude Code lists them and asks what to do with them.
     if (isTour(S.pr)) { const b = el("button", "btn", "What should I do with these?"); b.type = "button";
       b.onclick = () => toClaudeCode("[Review Room] I took " + mine.length + " notes on tour " + S.key + ". Remind me of them and ask me what to do with them." + forSession(), true);
@@ -1818,7 +1880,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
   $("pause").onclick = togglePause;
   $("say").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) { const t = e.target.value; e.target.value = ""; ask(t); } });
   document.addEventListener("keydown", (e) => {
-    if (picker.open || sessDlg.open || e.target.closest("input, select, textarea")) return;
+    if (picker.open || sessDlg.open || setDlg.open || e.target.closest("input, select, textarea")) return;
     if (e.code === "Space") { e.preventDefault(); if (reading() && !(dict && dict.active())) togglePause(); else talk(); }
     else if (e.key === "t" || e.key === "T") talk();
     else if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey) setFilesShown($("filesPane").hidden);
@@ -1864,8 +1926,14 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
         (e) => say("sys", "Couldn't load the repository's file list (" + (e && e.code) + "). Reload the page."));
     }
     if (!key && S.prsReady && !S.view) { const box = $("code"); box.textContent = ""; box.append(Object.assign(document.createElement("div"), { className: "empty", textContent: "No pull request loaded. Pick one from the menu above." })); }
+    const shownDesc = S.view && S.view.path === DESC && S.viewLines.join("\n"), hadDesc = descStops();
     S.pr = key ? S.prs[key] : null;
-    S.steps = (S.pr && S.pr.steps) || [];
+    S.steps = tourSteps(S.pr);
+    if (S.step >= 0) S.step += descStops() - hadDesc; // stay on the same stop when the description joins or leaves the tour
+    if (S.step < 0) $("play").textContent = "Start tour";
+    $("overview").hidden = !descFile();
+    const head = $(descFile() ? "overHead" : "filesHead"); if ($("hideFiles").parentNode !== head) head.append($("hideFiles")); // on the pane's top header
+    if (shownDesc && descFile() && descFile().content !== shownDesc) { const top = $("code").scrollTop; show(S.view); $("code").scrollTop = top; } // edited since
     renderToc();
     renderMenu(); onData(); renderSession(); renderHandovers();
     if (picker.open) renderPicker();
@@ -1882,7 +1950,7 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       st.hidden = !name; st.className = "prstate " + (S.pr.state || ""); st.textContent = name || "";
       const old = tourOld(S.pr); $("tourOld").hidden = !old; $("play").classList.toggle("old", old); $("tocBtn").classList.toggle("old", old); }
     // Snapshots arrive in any order: wait until the first stop's file is here.
-    if (S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); }
+    if (S.tourReady && S.step < 0 && S.steps.length && !S.view && fileByPath(S.steps[0].path)) { show(S.steps[0]); }
   }
   async function boot() {
     [db, sample, tts, dict, comments] = await Promise.all(["db", "sample", "tts", "dictation", "comments"].map((n) => claude.use(n).catch(() => null)));
@@ -1926,6 +1994,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); 
       (e) => say("sys", "Couldn't load the list of pull requests (" + (e && e.code) + "). Reload the page."));
     db.doc("state/current").onSnapshot((s) => { const k = s.exists ? s.data().key : null; if (k !== S.wantKey) { S.wantKey = k; applyCurrent(); }
       if (!S.currentReady) { S.currentReady = true; noteView(S.key); } }, died("pull request switches"));
+    const gotTour = (c) => { S.tourCfg = c; S.tourReady = true; applyCurrent(); };
+    db.doc("config/tour").onSnapshot((s) => gotTour(s.exists ? s.data() : null), (e) => { if (!S.tourReady) gotTour(null); died("the tour settings")(e); });
     db.doc("config/session").onSnapshot((s) => {
       S.sessionId = s.exists ? s.data().sessionId : null; S.sessionTitle = s.exists ? s.data().title : null;
       renderSession();
