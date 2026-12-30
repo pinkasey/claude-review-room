@@ -118,11 +118,19 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
 3. One batch, as in step 6, with `if_version`: `set` each file, `set` `prs/<key>`, and `delete` files the PR no longer changes. Leave `state/current` and `links/<key>` alone. If the batch is refused because `prs/<key>` is gone, the page removed it meanwhile: delete the files you wrote, if any, and don't load it again.
 4. Tell the user in one line that the Review Room shows the push.
 
-**Check for new commits.** The page can't reach GitHub, so a push by someone else shows only when you notice it. Skip a PR whose `prs/<key>` is gone. Check a loaded PR when you refresh the picker (section 2, step 5), when a GitHub event about it wakes you (a review, a comment, CI), and before you answer a page question about it:
+**When the description changes.** When you edit the title or description of a loaded pull request, update it in the Review Room in the same turn, without being asked. With no new commits, the code and its stops stay as they are:
 
-1. `gh api repos/OWNER/REPO/pulls/NUMBER --jq '[(if .merged then "merged" else .state end), .head.sha] | @tsv'`.
+1. `gh api repos/OWNER/REPO/pulls/NUMBER --jq '{title, summary: (.body // "")}' > <scratch>/description.json`.
+2. Add `descriptionSay` to that file, written anew from the new description (step 3 of loading), or empty if there is no description now. If only the title or a detail nobody would say aloud changed, keep the words `prs/<key>` has.
+3. `update` `prs/<key>` with `file_path` that file and `if_version`. The page redraws the description by itself.
+4. Tell the user in one line that the Review Room shows the new description.
+
+**Check for new commits.** The page can't reach GitHub, so a push or an edited description by someone else shows only when you notice it. Skip a PR whose `prs/<key>` is gone. Check a loaded PR when you refresh the picker (section 2, step 5), when a GitHub event about it wakes you (a review, a comment, CI), and before you answer a page question about it:
+
+1. `gh api repos/OWNER/REPO/pulls/NUMBER --jq '{state: (if .merged then "merged" else .state end), sha: .head.sha, title, body}'`.
 2. If the state differs from `prs/<key>`'s `state`, `update` it with `{state}` and `if_version`.
 3. If the PR is open and the sha differs from `prs/<key>`'s `sha`, reload it as in "Keep it current", and tell the user in one line that it had new commits. If `sha` is missing (a PR loaded before it was recorded), only `update` `{sha}`: there's nothing to compare it with.
+4. If the sha is the same but `title` or `body` differs from `prs/<key>`'s `title` or `summary`, do "When the description changes", above. (A reload in step 3 already brings the new description.)
 
 **Watch for merges.** `load_pr.py` records the PR's `state` when it loads, and the page shows Open, Merged or Closed beside the PR link. To keep that live, a cloud session subscribes to each PR it loads with `subscribe_pr_activity` (skip it if this session already watches the PR). When an event says the PR was merged, closed or reopened and `prs/<key>` still exists, `update` it with `{state}` (`merged`, `closed` or `open`) and `if_version`, right away and without being asked; the page updates by itself. After a merge or close, call `unsubscribe_pr_activity`, unless you opened the PR yourself and still drive it. A local session gets no events: there the state is checked on load and on each refresh of the picker (section 2, step 5).
 
