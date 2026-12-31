@@ -1016,8 +1016,8 @@
     throw new Error(like.length ? "Which one? Matching files: " + like.slice(0, 40).join(", ") + (like.length > 40 ? " and " + (like.length - 40) + " more" : "")
       : "No such file " + (isTour(S.pr) ? "in the repository" : "in this pull request. ask_claude_code can look at the rest of the repository") + ".");
   }
-  // Returns the file, having Claude Code load it first when a tour doesn't hold it yet.
-  async function fetchFile(path, signal) {
+  // Returns the file for an answer. If a tour lacks it, asks Claude Code as a click does (loadFile), but waits for it and opens nothing.
+  async function waitForFile(path, signal) {
     const get = () => path === DESC ? descFile() : Object.values(S.files).find((f) => f.path === path);
     if (get()) return get();
     const other = " Say so, and offer ask_claude_code, which can answer from the file.";
@@ -1048,7 +1048,7 @@
     if (a.confirmed === true) S.bigOk.add(k); // the user's yes holds for this visit
     const size = (n, more = "") => { if (n > BIG && !S.bigOk.has(k)) throw new Error("HUGE: " + path + " is " + inKB(n) + ". Not read. Ask the user whether to read it anyway; if they say yes, call read_file again with confirmed true." + more); };
     if (!fileByPath(path) && S.sizes[path] <= TOO_BIG) size(S.sizes[path]);
-    const f = await fetchFile(path, signal);
+    const f = await waitForFile(path, signal);
     const asDiff = !!f.patch && (a.diff === true || !f.content), text = String((asDiff ? f.patch : f.content) || "");
     if (!text) throw new Error(path + " has no text here: it is empty, binary, or too large for this page (over " + inKB(TOO_BIG) + "). ask_claude_code can look at it.");
     const all = text.split("\n"), from = Math.max(1, Number(a.start) || 1), to = Math.min(all.length, Number(a.end) || all.length);
@@ -1064,7 +1064,7 @@
   const tools = [
     { name: "show_code", description: "Show lines of a file in the code pane. Path may be a listed file's path or its tail, or 'PR description'. Returns 'shown' or an error.",
       inputSchema: { type: "object", properties: { path: { type: "string" }, start: { type: "integer" }, end: { type: "integer" } }, required: ["path", "start"] },
-      execute: async (a, ctx) => { const f = await fetchFile(findPath(String(a.path)), ctx && ctx.signal); if (ctx && ctx.signal && ctx.signal.aborted) throw new Error("Stopped."); show({ path: f.path, start: Number(a.start), end: Number(a.end || a.start) }); return "shown"; } },
+      execute: async (a, ctx) => { const f = await waitForFile(findPath(String(a.path)), ctx && ctx.signal); if (ctx && ctx.signal && ctx.signal.aborted) throw new Error("Stopped."); show({ path: f.path, start: Number(a.start), end: Number(a.end || a.start) }); return "shown"; } },
     { name: "read_file", description: "Read a file you weren't given in full: any listed file, loaded or not. Loads it by itself and changes nothing on screen. Returns numbered lines (+ marks lines the PR added) and, for a long file, where its other parts start; or HUGE when the user must agree first.",
       inputSchema: { type: "object", properties: { path: { type: "string", description: "Path, its tail, or the file's name" }, start: { type: "integer" }, end: { type: "integer" }, diff: { type: "boolean", description: "Read the PR's diff of the file, with the removed lines, instead of the file" }, confirmed: { type: "boolean", description: "True only after the user said yes to reading this huge file" } }, required: ["path"] },
       execute: (a, ctx) => readFile(a, ctx && ctx.signal) },
