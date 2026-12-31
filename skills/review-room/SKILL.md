@@ -7,7 +7,7 @@ description: Review a GitHub pull request, or tour a repository without one, by 
 
 The Review Room is a private claude.ai page that the user reviews a pull request on, or tours a repository on (section 3b). It has three parts:
 
-- **The page answers quick questions itself**, with its own short Claude calls on the user's account. It sends each call the pull request's diff, what the user is looking at and the recent conversation.
+- **The page answers quick questions itself**, with its own short Claude calls on the user's account. It sends each call the pull request's diff, what the user is looking at and the recent conversation, and lets it read the loaded files in full.
 - **This session does the deep work**: it loads pull requests, writes the guided tour, answers questions that need the whole repository, and posts the review.
 - **The page's database connects the two.** You read and write it with the `ArtifactData` tool.
 
@@ -92,7 +92,7 @@ In a cloud session, the "waiting for your review" search reaches only the reposi
      - Skip what doesn't read naturally aloud: code, text in backticks, file paths, hashes, ids like "ADR-123.422". Say what the thing is instead ("the rounding decision"). Name one only when the description makes no sense without it, in a form that can be spoken.
      - Mention where the diff doesn't match the description, or leaves out something it promises.
      - For example, a description with the sections Background ("`charge()` used `amount * 100`, see ADR-12.4"), Checklist and Rollout ("behind `round_cents`, 5% first") becomes "The background: some customers were charged a cent too little, because amounts weren't rounded. Under Rollout, the author plans to turn it on for five percent of customers first."
-4. Write the project brief. The page's quick answers see only the diff, the file on screen and the recent conversation, so a question about why the code is the way it is ("what does 2.7b mean here?", "doesn't this belong on the user?") needs context from outside the diff. The brief is plain text, at most about 3 KB, in these parts, each only if the repository has it:
+4. Write the project brief. The page's quick answers see only the loaded files and the recent conversation, so a question about why the code is the way it is ("what does 2.7b mean here?", "doesn't this belong on the user?") needs context from outside the diff. The brief is plain text, at most about 3 KB, in these parts, each only if the repository has it:
    - **Ids and names the code uses:** plan task and phase ids, decision ids, rule or spec ids that appear in the changed files' comments, strings or names, each with one line saying what it is ("2.7b: the login work, later"). Collect them by searching the diff for id-like tokens, and look each one up in the repository's plans, specs and decision records.
    - **Standing rules the change follows:** the project's architectural and product rules that explain choices in this diff, one line each, from the repository's instructions (AGENTS.md, CLAUDE.md, ADRs) and from what this session knows of the project. Only rules a reader would otherwise ask about.
    - **Decisions index:** when the pull request implements a list of decisions (a decisions file, an RFC), one line per decision with its id and outcome, so an id in the code resolves without opening the file.
@@ -146,7 +146,7 @@ A tour shows a repository at one commit, with no pull request: the user asks for
 6. One `batch` (split as in section 3; write `prs/<key>` last): `set` each `prs/<key>/tree/<n>` and each `prs/<key>/files/<id>`, `set` `prs/<key>`, `set` `state/current`, and `set` `links/<key>` to this session unless you are handing the tour over (section 6). Replacing a tour: `delete` its old files and tree documents too.
 7. Tell the user what the tour covers, how many stops it has, and that grey files load on a click. Tours stay; each one is in the page's menu, and in its picker under its repository with its prompt.
 
-**"Load file PATH into tour KEY."** The user clicked a grey file. Run `load_repo.py` with the tour's `repo`, `slug` and `--ref <the tour's sha>` and only that path, into a fresh folder, and `set` only the `prs/<key>/files/<id>` it wrote: never the tour's `prs/<key>` or tree, which would lose its stops. The page opens the file when it arrives.
+**"Load file PATH into tour KEY."** The user clicked a grey file, or a quick answer is waiting for it (for about two minutes, so do it right away). Run `load_repo.py` with the tour's `repo`, `slug` and `--ref <the tour's sha>` and only that path, into a fresh folder, and `set` only the `prs/<key>/files/<id>` it wrote: never the tour's `prs/<key>` or tree, which would lose its stops. The page opens the file when it arrives.
 
 **Keep it current.** Only a tour with `follow: true`. When you refresh the picker and before you answer a page question about it, get the ref's sha (`gh api repos/OWNER/REPO/commits/REF --jq .sha`). If it moved, run `load_repo.py` at the ref with the paths of all the tour's loaded files, then move the stops as in section 3's "Keep it current" (and set `tourSha` if you checked them), keep `title`, `prompt`, `summary`, `follow` and `context`, and write the files, the tree and `prs/<key>` in one batch; `delete` tree documents and files that are gone. A tour without `follow` stays at its commit.
 
